@@ -1,0 +1,23 @@
+{
+  "name": "video-gan-v2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Video gân v2 (Tendoactive) – Remotion",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "render:chay": "remotion render src/index.ts GanV2 out/gan-v2-nguoi-chay.mp4",
+    "render:thuong": "remotion render src/index.ts GanV2Plain out/gan-v2-binh-thuong.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.533",
+    "@remotion/fonts": "4.0.533",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.533"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
