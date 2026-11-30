@@ -1,0 +1,64 @@
+# Tự xuất video gân v2 mỗi khi có thay đổi trong thư mục gan-v2/ (hoặc bấm "Run workflow" trong tab Actions).
+# Kết quả: tab Actions → lần chạy → mục Artifacts → tải file zip chứa mp4.
+name: Xuat video gan v2
+
+on:
+  push:
+    paths: ['gan-v2/**', '.github/workflows/render-gan-v2.yml']
+  workflow_dispatch:
+    inputs:
+      ban:
+        description: 'Bản cần xuất'
+        type: choice
+        options: [ca-hai, nguoi-chay, binh-thuong]
+        default: ca-hai
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ban: nguoi-chay
+            comp: GanV2
+          - ban: binh-thuong
+            comp: GanV2Plain
+    defaults:
+      run:
+        working-directory: gan-v2
+    steps:
+      - name: Bỏ qua nếu không chọn bản này
+        id: skip
+        run: |
+          want="${{ github.event.inputs.ban || 'ca-hai' }}"
+          if [ "$want" = "ca-hai" ] || [ "$want" = "${{ matrix.ban }}" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; else echo "run=0" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.skip.outputs.run == '1'
+      - uses: actions/setup-node@v4
+        if: steps.skip.outputs.run == '1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gan-v2/package-lock.json
+      - name: Cài đặt
+        if: steps.skip.outputs.run == '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npx remotion browser ensure
+      - name: Kiểm tra code
+        if: steps.skip.outputs.run == '1'
+        run: npx tsc --noEmit
+      - name: Xuất video
+        if: steps.skip.outputs.run == '1'
+        run: npx remotion render src/index.ts ${{ matrix.comp }} out/gan-v2-${{ matrix.ban }}.mp4 --concurrency=100%
+      - name: Bản nhẹ cho điện thoại
+        if: steps.skip.outputs.run == '1'
+        run: ffmpeg -y -loglevel error -i out/gan-v2-${{ matrix.ban }}.mp4 -c:v libx264 -b:v 1800k -maxrate 2400k -bufsize 4000k -preset slow -c:a aac -b:a 128k out/gan-v2-${{ matrix.ban }}-nhe.mp4
+      - uses: actions/upload-artifact@v4
+        if: steps.skip.outputs.run == '1'
+        with:
+          name: gan-v2-${{ matrix.ban }}
+          path: gan-v2/out/*.mp4
+          retention-days: 30
