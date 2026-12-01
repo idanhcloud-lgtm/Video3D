@@ -6,7 +6,7 @@ Có 2 bản, dùng chung code:
 
 ## Xuất video trên GitHub (không cần máy tính)
 
-Mỗi lần bạn lưu (commit) một thay đổi trong thư mục `gan-v2/`, GitHub tự dựng lại **cả 2 bản**, mất khoảng 20–40 phút.
+Mỗi lần bạn lưu (commit) một thay đổi trong thư mục `gan-v2/`, GitHub tự dựng lại **cả 2 bản**, mất khoảng 40–80 phút (video xuất ở 60 fps).
 
 1. Mở tab **Actions** của repo, chọn lần chạy **Xuat video gan v2** mới nhất.
 2. Khi lần chạy có dấu ✓ xanh, kéo xuống mục **Artifacts** và tải `gan-v2-nguoi-chay` hoặc `gan-v2-binh-thuong`.
@@ -64,6 +64,10 @@ npm run studio          # xem và sửa trực tiếp trong trình duyệt
 npm run render:chay     # xuất bản người chạy
 npm run render:thuong   # xuất bản bình thường
 ```
+
+Giọng đọc đang dùng: `public/voice/gan_v2_moi.mp3` (thu lại ngày 01/12, cùng kịch bản).
+
+Video xuất ở **60 fps**. Khung hình Blender được render ở 30 fps, nên giữa hai khung liền nhau sẽ trộn thêm một khung (`BlendSeq` trong `src/common/BlenderFrames.tsx`). Chữ, nhãn và hiệu ứng chạy đủ 60 fps.
 
 Khung hình 3D (đã render sẵn bằng Blender) nằm trong `public/blender/`:
 - `gan`: cảnh giải phẫu;

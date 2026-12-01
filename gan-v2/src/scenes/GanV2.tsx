@@ -1,7 +1,7 @@
 import {AbsoluteFill, Audio, Img, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {loadFont} from '@remotion/fonts';
 import {useEffect, useState} from 'react';
-import {makeAnchorLookup, type Anchors} from '../common/BlenderFrames';
+import {BlendSeq, makeAnchorLookup, type Anchors} from '../common/BlenderFrames';
 import {makeVoice} from '../common/voice';
 import anchorsJson from '../data/ganAnchors.json';
 import anchorsLegJson from '../data/gan_legAnchors.json';
@@ -9,15 +9,18 @@ import oldVoice from '../data/ganVoice.json';
 import newVoice from '../data/ganV2Voice.json';
 import runJson from '../data/gan_runAnchors.json';
 
-// Tendon video v2 for the client (Tendoactive), 30/11: new client script + voice (gan_v2.wav, 76 s).
+// Tendon video v2 for the client (Tendoactive), 30/11: new client script; voice re-recorded 01/12 (gan_v2_moi.mp3, 76.5 s).
+// Output is 60 fps: the 30 fps Blender frames are blended in between, overlays and labels move at the full 60 fps.
 // The 3D frames are the ones of the magnifier build (gan + gan_leg + bubble), re-timed: every new voice time is
 // mapped onto the old voice time of the same words, so the old shots stay in sync without a new Blender render.
 // Lexend card titles (navy + lime), one-line captions, product box from "viên uống bổ gân". No watermark (client video).
 const O = makeVoice(oldVoice);
 const N = makeVoice(newVoice);
-const FPS = 30;
+const FPS = 60; // output frame rate
+const SRC_FPS = 30; // frame rate of the Blender renders and their anchors
 export const GANV2_DURATION = Math.ceil((N.duration + 0.6) * FPS);
-const OLD_LAST = 2502; // frames rendered for the old build
+const OLD_LAST = 2501; // frames rendered for the old build (f0001…f2501)
+const LEG_FIRST = 600, LEG_LAST = 2316; // frames rendered for the leg shot (gan_leg)
 const anchor = makeAnchorLookup(anchorsJson as Anchors);
 const anchorLeg = makeAnchorLookup(anchorsLegJson as Anchors);
 
@@ -74,7 +77,7 @@ const BUB_MAIN = {x: 540, y: 760, r: 300, s: 0.45};
 const BUB_SIDE = {x: 290, y: 1010, r: 210, s: 0.3}; // product box takes the right side now
 let BUB = BUB_MAIN;
 const toBubble = (p: {x: number; y: number}) => ({x: BUB.x + (p.x - 540) * BUB.s, y: BUB.y + (p.y - 960) * BUB.s});
-const Bubble: React.FC<{k: number; src: string; p: {x: number; y: number}}> = ({k, src, p}) => {
+const Bubble: React.FC<{k: number; pos: number; p: {x: number; y: number}}> = ({k, pos, p}) => {
   if (k <= 0) return null;
   const R = BUB.r * (0.6 + 0.4 * k);
   const dx = BUB.x - p.x, dy = BUB.y - p.y, L = Math.hypot(dx, dy);
@@ -92,7 +95,7 @@ const Bubble: React.FC<{k: number; src: string; p: {x: number; y: number}}> = ({
       <div style={{position: 'absolute', left: BUB.x - R, top: BUB.y - R, width: 2 * R, height: 2 * R, borderRadius: '50%', overflow: 'hidden', opacity: k,
         background: 'radial-gradient(circle at 50% 40%, #E6F4FD 0%, #9CCDF1 70%, #6FAEE6 100%)', border: '12px solid #FFFFFF', boxSizing: 'border-box',
         boxShadow: `0 0 0 5px ${INK}, 0 18px 40px rgba(10,40,90,0.35)`}}>
-        <Img src={src} style={{position: 'absolute', width: 1080 * sc, height: 1920 * sc, left: R - 12 - 540 * sc, top: R - 12 - 960 * sc}} />
+        <BlendSeq dir="blender/gan" pos={pos} lo={1} hi={OLD_LAST} style={{width: 1080 * sc, height: 1920 * sc, left: R - 12 - 540 * sc, top: R - 12 - 960 * sc}} />
       </div>
     </>
   );
@@ -243,11 +246,15 @@ type RunF = {f: number; heel: number[]; calf: number[]; z: number};
 const RUN = (runJson as {frames: RunF[]}).frames;
 const RUN_END = N.at('today');
 const RUN_DIR = 1; // ground streaks move this way (opposite to the running direction on screen)
-const STRIKES = RUN.filter((a, i) => i > 0 && a.z < 0.04 && RUN[i - 1].z >= 0.04).map((a) => (a.f - 1) / FPS);
-const runAt = (t: number) => RUN[Math.max(0, Math.min(RUN.length - 1, Math.round(t * FPS)))];
+const STRIKES = RUN.filter((a, i) => i > 0 && a.z < 0.04 && RUN[i - 1].z >= 0.04).map((a) => (a.f - 1) / SRC_FPS);
+const runAt = (t: number) => {
+  const ft = Math.max(0, Math.min(RUN.length - 1, t * SRC_FPS));
+  const a = RUN[Math.floor(ft)], b = RUN[Math.min(RUN.length - 1, Math.floor(ft) + 1)], k = ft - Math.floor(ft);
+  const l = (x: number[], y: number[]) => [x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k];
+  return {f: a.f + k * (b.f - a.f), heel: l(a.heel, b.heel), calf: l(a.calf, b.calf), z: a.z + (b.z - a.z) * k};
+};
 const Runner: React.FC<{t: number}> = ({t}) => {
   const a = runAt(t);
-  const f = String(a.f).padStart(4, '0');
   const zoom = sm((t - N.at('ask')) / 1.8);
   const last = [...STRIKES].reverse().find((s) => s <= t);
   const hit = last === undefined ? 0 : Math.exp(-(t - last) * 4.5);
@@ -265,7 +272,7 @@ const Runner: React.FC<{t: number}> = ({t}) => {
           })}
         </svg>
       )}
-      <Img src={staticFile(`blender/gan_run/f${f}.webp`)} style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}} />
+      <BlendSeq dir="blender/gan_run" pos={a.f} lo={RUN[0].f} hi={RUN[RUN.length - 1].f} />
       {hit > 0.02 && (
         <svg style={{position: 'absolute', left: 0, top: 0}} width={1080} height={1920}>
           <defs>
@@ -294,20 +301,19 @@ export const GanV2: React.FC<{runner?: boolean}> = ({runner = true}) => {
   useEffect(() => { fonts().then(() => continueRender(h)); }, [h]);
   const t = frame / FPS;
   const to = toOld(t); // everything on the 3D layer runs on the old clock
-  const oldFrame = Math.max(1, Math.min(OLD_LAST, Math.round(to * FPS) + 1));
+  const oldPos = Math.max(1, Math.min(OLD_LAST, to * SRC_FPS + 1)); // fractional Blender frame (1-based)
   const SECS: [string, string][] = [['collagen', 'over'], ['fray', 'problem'], ['threeb', 'end1']];
   const sec = SECS.find(([a, b]) => to >= O.at(a) - 0.6 && to < O.at(b));
   BUB = sec && sec[0] === 'threeb' ? BUB_SIDE : BUB_MAIN;
   const A = (n: string) => (sec ? anchorLeg(n, to) : anchor(n, to));
   const AM = (n: string) => (sec ? toBubble(anchor(n, to)) : anchor(n, to));
-  const fr = String(oldFrame).padStart(4, '0');
   const bubK = sec ? win(to, O.at(sec[0]) - 0.1, O.at(sec[1]), 0.4) : 0;
   const w = O.word;
   return (
     <AbsoluteFill style={{background: BG}}>
-      {t < RE ? <Runner t={t} /> : <Img src={staticFile(`blender/${sec ? 'gan_leg' : 'gan'}/f${fr}.webp`)} style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}} />}
+      {t < RE ? <Runner t={t} /> : sec ? <BlendSeq dir="blender/gan_leg" pos={oldPos} lo={LEG_FIRST} hi={LEG_LAST} /> : <BlendSeq dir="blender/gan" pos={oldPos} lo={1} hi={OLD_LAST} />}
       <AbsoluteFill style={{background: VIGNETTE}} />
-      {sec && <Bubble k={bubK} src={staticFile(`blender/gan/f${fr}.webp`)} p={A('tendon')} />}
+      {sec && <Bubble k={bubK} pos={oldPos} p={A('tendon')} />}
       {t >= RE && <Badge t={to} t0={w('hook', 9)} t1={O.at('ask')} p={A('tendon')} />}
       {t >= RE && <Tag t={to} t0={w('hook', 6)} t1={O.at('ask') + 0.6} p={A('tendon')} text="gân gót chân (Achilles)" dy={260} />}
       <Tag t={to} t0={w('parts', 3) + 0.3} t1={O.at('need') + 0.8} p={A('belly')} text="múi cơ bắp chân" color="#C0392B" dy={-220} />
@@ -323,7 +329,7 @@ export const GanV2: React.FC<{runner?: boolean}> = ({runner = true}) => {
       <Product t={t} />
       <CardTitle t={t} />
       <Captions t={t} />
-      <Audio src={staticFile('voice/gan_v2.wav')} />
+      <Audio src={staticFile('voice/gan_v2_moi.mp3')} />
     </AbsoluteFill>
   );
 };
