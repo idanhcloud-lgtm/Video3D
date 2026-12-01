@@ -41,7 +41,7 @@ File cần sửa: `src/data/ganV2Voice.json`, tìm các dòng `"text": "..."`.
 
 ### 3. Dòng chữ dưới hộp sản phẩm
 
-File cần sửa: `src/scenes/GanV2.tsx`, tìm dòng `Bổ sung dưỡng chất, hỗ trợ nuôi dưỡng…`.
+File cần sửa: `src/scenes/GanV2.tsx`, tìm dòng `Bổ sung dưỡng chất, hỗ trợ nuôi dưỡng…`. Đây là nội dung công bố, phải giữ đúng nguyên văn.
 
 ## Đổi giọng đọc mới
 
@@ -65,7 +65,7 @@ npm run render:chay     # xuất bản người chạy
 npm run render:thuong   # xuất bản bình thường
 ```
 
-Giọng đọc đang dùng: `public/voice/gan_v2_moi.mp3` (thu lại ngày 01/12, cùng kịch bản).
+Giọng đọc đang dùng: `public/voice/gan_v2_sua.wav` = giọng `gan_v2_moi.mp3` (thu lại 01/12), trong đó câu "với mục tiêu bổ sung dưỡng chất…" đã được cắt ra và thay bằng câu đọc lại đúng nội dung công bố (`gan_sua_cau_goal.mp3`). Câu này là nội dung công bố: **không sửa chữ** trong phụ đề và hộp sản phẩm.
 
 Video xuất ở **60 fps**. Khung hình Blender được render ở 30 fps, nên giữa hai khung liền nhau sẽ trộn thêm một khung (`BlendSeq` trong `src/common/BlenderFrames.tsx`). Chữ, nhãn và hiệu ứng chạy đủ 60 fps.
 

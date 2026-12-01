@@ -9,7 +9,8 @@ import oldVoice from '../data/ganVoice.json';
 import newVoice from '../data/ganV2Voice.json';
 import runJson from '../data/gan_runAnchors.json';
 
-// Tendon video v2 for the client (Tendoactive), 30/11: new client script; voice re-recorded 01/12 (gan_v2_moi.mp3, 76.5 s).
+// Tendon video v2 for the client (Tendoactive), 30/11: new client script; voice re-recorded 01/12 (gan_v2_moi.mp3); the 'goal' sentence re-read 01/12 to the registered claim
+// and spliced in (gan_v2_sua.wav, 77.9 s).
 // Output is 60 fps: the 30 fps Blender frames are blended in between, overlays and labels move at the full 60 fps.
 // The 3D frames are the ones of the magnifier build (gan + gan_leg + bubble), re-timed: every new voice time is
 // mapped onto the old voice time of the same words, so the old shots stay in sync without a new Blender render.
@@ -234,7 +235,7 @@ const Product: React.FC<{t: number}> = ({t}) => {
       </div>
       <div style={{marginTop: 16, padding: '12px 20px', borderRadius: 20, background: NAVY, fontFamily: F, fontWeight: 600, fontSize: 30,
         lineHeight: 1.3, color: WHITE, textAlign: 'center', opacity: claim}}>
-        Bổ sung dưỡng chất, hỗ trợ nuôi dưỡng và tăng cường sức khỏe gân, dây chằng
+        Bổ sung dưỡng chất, hỗ trợ nuôi dưỡng gân, dây chằng, hỗ trợ tăng cường sức khỏe của gân, dây chằng
       </div>
     </div>
   );
@@ -345,7 +346,7 @@ export const GanV2: React.FC<{runner?: boolean}> = ({runner = true}) => {
       <Product t={t} />
       <CardTitle t={t} />
       <Captions t={t} />
-      <Audio src={staticFile('voice/gan_v2_moi.mp3')} />
+      <Audio src={staticFile('voice/gan_v2_sua.wav')} />
     </AbsoluteFill>
   );
 };
