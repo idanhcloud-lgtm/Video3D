@@ -6,15 +6,14 @@ Có 2 bản, dùng chung code:
 
 ## Xuất video trên GitHub (không cần máy tính)
 
-Mỗi lần bạn lưu (commit) một thay đổi trong thư mục `gan-v2/`, GitHub tự dựng lại **cả 2 bản**, mất khoảng 20–40 phút.
+Sửa file **không** tự xuất video. Khi muốn xuất: tab **Actions → Xuat video gan v2 → Run workflow**,
+chọn bản (ca-hai / nguoi-chay / binh-thuong) rồi bấm **Run workflow**. Mất khoảng 20–40 phút.
 
 1. Mở tab **Actions** của repo, chọn lần chạy **Xuat video gan v2** mới nhất.
 2. Khi lần chạy có dấu ✓ xanh, kéo xuống mục **Artifacts** và tải `gan-v2-nguoi-chay` hoặc `gan-v2-binh-thuong`.
 3. Mỗi file tải về là một file zip, bên trong có 2 video:
    - bản gốc `.mp4` (gửi khách);
    - bản nhẹ `-nhe.mp4` (xem trên điện thoại).
-
-Muốn xuất lại mà không sửa gì: vào **Actions → Xuat video gan v2 → Run workflow**, rồi chọn bản cần xuất.
 
 ## Sửa chữ
 
@@ -51,7 +50,7 @@ Phần này không sửa tay được. Thời điểm từng chữ, phụ đề 
 2. Nhờ Claude chép lời giọng mới và căn lại thời gian (Claude Code trên máy, hoặc claude.ai/code mở repo này). Việc căn lại gồm:
    - tạo lại file `src/data/ganV2Voice.json`;
    - kiểm tra ánh xạ cảnh 3D `toOld()` trong `GanV2.tsx`.
-3. Sau khi lưu, GitHub tự xuất lại video.
+3. Sau đó bấm Run workflow để xuất lại video.
 
 Giọng mới nên đọc **đúng kịch bản hiện tại**, chỉ khác cách phát âm hoặc tốc độ. Như vậy căn lại sẽ nhanh, không phải dựng lại cảnh.
 

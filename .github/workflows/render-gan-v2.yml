@@ -1,10 +1,8 @@
-# Tự xuất video gân v2 mỗi khi có thay đổi trong thư mục gan-v2/ (hoặc bấm "Run workflow" trong tab Actions).
+# Xuất video gân v2 KHI BẠN BẤM: tab Actions → Xuat video gan v2 → Run workflow (sửa file không tự xuất).
 # Kết quả: tab Actions → lần chạy → mục Artifacts → tải file zip chứa mp4.
 name: Xuat video gan v2
 
 on:
-  push:
-    paths: ['gan-v2/**', '.github/workflows/render-gan-v2.yml']
   workflow_dispatch:
     inputs:
       ban:
@@ -31,6 +29,7 @@ jobs:
     steps:
       - name: Bỏ qua nếu không chọn bản này
         id: skip
+        working-directory: .
         run: |
           want="${{ github.event.inputs.ban || 'ca-hai' }}"
           if [ "$want" = "ca-hai" ] || [ "$want" = "${{ matrix.ban }}" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; else echo "run=0" >> "$GITHUB_OUTPUT"; fi
