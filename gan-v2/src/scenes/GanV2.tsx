@@ -242,24 +242,48 @@ const Product: React.FC<{t: number}> = ({t}) => {
 
 
 // ---------------- running-man opening (model S6), 0 -> "Cùng tự tay lắp ráp" ----------------
-type RunF = {f: number; heel: number[]; calf: number[]; z: number};
+// heel/calf/z = near (left) leg from Blender; heelR/calfR/zR = far (right) leg, read from the frames by tools/run_far_leg.py
+type RunF = {f: number; heel: number[]; calf: number[]; z: number; heelR: number[]; calfR: number[]; zR: number};
 const RUN = (runJson as {frames: RunF[]}).frames;
 const RUN_END = N.at('today');
 const RUN_DIR = 1; // ground streaks move this way (opposite to the running direction on screen)
-const STRIKES = RUN.filter((a, i) => i > 0 && a.z < 0.04 && RUN[i - 1].z >= 0.04).map((a) => (a.f - 1) / SRC_FPS);
+const R_LAST = 192; // after this frame the camera closes in on the left heel and the right leg leaves the picture
+const strikes = (z: (a: RunF) => number, last: number) => {
+  const out: number[] = [];
+  RUN.forEach((a, i) => {
+    if (i > 0 && a.f <= last && z(a) < 0.04 && z(RUN[i - 1]) >= 0.04 && (!out.length || a.f - 1 - out[out.length - 1] * SRC_FPS >= 12)) out.push((a.f - 1) / SRC_FPS);
+  });
+  return out;
+};
+const STRIKES_L = strikes((a) => a.z, Infinity);
+const STRIKES_R = strikes((a) => a.zR, R_LAST);
 const runAt = (t: number) => {
   const ft = Math.max(0, Math.min(RUN.length - 1, t * SRC_FPS));
   const a = RUN[Math.floor(ft)], b = RUN[Math.min(RUN.length - 1, Math.floor(ft) + 1)], k = ft - Math.floor(ft);
   const l = (x: number[], y: number[]) => [x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k];
-  return {f: a.f + k * (b.f - a.f), heel: l(a.heel, b.heel), calf: l(a.calf, b.calf), z: a.z + (b.z - a.z) * k};
+  return {f: a.f + k * (b.f - a.f), heel: l(a.heel, b.heel), calf: l(a.calf, b.calf), heelR: l(a.heelR, b.heelR), calfR: l(a.calfR, b.calfR)};
+};
+const hitOf = (list: number[], t: number) => {
+  const last = [...list].reverse().find((s) => s <= t);
+  return last === undefined ? 0 : Math.exp(-(t - last) * 4.5);
+};
+// the lower leg glows red for a moment each time its foot hits the ground
+const LegHit: React.FC<{hit: number; heel: number[]; calf: number[]; zoom: number}> = ({hit, heel, calf, zoom}) => {
+  if (hit <= 0.02) return null;
+  const [hx, hy] = heel, [cx, cy] = calf;
+  return (
+    <>
+      <line x1={cx} y1={cy} x2={hx} y2={hy} stroke="#FF4A3A" strokeWidth={(18 + 30 * zoom) * hit} strokeLinecap="round" opacity={0.9 * hit} />
+      <circle cx={(cx + hx) / 2} cy={(cy + hy) / 2} r={(70 + 120 * zoom) * hit} fill="url(#hot)" />
+      {/* impact ring only right after the hit, while the foot is still on the ground */}
+      {zoom < 0.5 && hit > 0.45 && <ellipse cx={hx} cy={hy + 14} rx={40 + 160 * (1 - hit)} ry={10 + 40 * (1 - hit)} fill="none" stroke="#FFFFFF" strokeWidth={6} opacity={(hit - 0.45) / 0.55} />}
+    </>
+  );
 };
 const Runner: React.FC<{t: number}> = ({t}) => {
   const a = runAt(t);
   const zoom = sm((t - N.at('ask')) / 1.8);
-  const last = [...STRIKES].reverse().find((s) => s <= t);
-  const hit = last === undefined ? 0 : Math.exp(-(t - last) * 4.5);
-  const n = last === undefined ? 0 : STRIKES.indexOf(last);
-  const [hx, hy] = a.heel, [cx, cy] = a.calf;
+  const hitL = hitOf(STRIKES_L, t), hitR = hitOf(STRIKES_R, t);
   return (
     <>
       {/* moving ground streaks give the sense of speed while the runner stays in frame */}
@@ -273,22 +297,14 @@ const Runner: React.FC<{t: number}> = ({t}) => {
         </svg>
       )}
       <BlendSeq dir="blender/gan_run" pos={a.f} lo={RUN[0].f} hi={RUN[RUN.length - 1].f} />
-      {hit > 0.02 && (
+      {(hitL > 0.02 || hitR > 0.02) && (
         <svg style={{position: 'absolute', left: 0, top: 0}} width={1080} height={1920}>
           <defs>
             <radialGradient id="hot"><stop offset="0%" stopColor="#FF3B2F" stopOpacity="0.95" /><stop offset="100%" stopColor="#FF3B2F" stopOpacity="0" /></radialGradient>
           </defs>
-          <line x1={cx} y1={cy} x2={hx} y2={hy} stroke="#FF4A3A" strokeWidth={(18 + 30 * zoom) * hit} strokeLinecap="round" opacity={0.9 * hit} />
-          <circle cx={(cx + hx) / 2} cy={(cy + hy) / 2} r={(70 + 120 * zoom) * hit} fill="url(#hot)" />
-          {zoom < 0.5 && <ellipse cx={hx} cy={hy + 14} rx={40 + 160 * (1 - hit)} ry={10 + 40 * (1 - hit)} fill="none" stroke="#FFFFFF" strokeWidth={6} opacity={hit} />}
+          <LegHit hit={hitR} heel={a.heelR} calf={a.calfR} zoom={zoom} />
+          <LegHit hit={hitL} heel={a.heel} calf={a.calf} zoom={zoom} />
         </svg>
-      )}
-      {hit > 0.05 && zoom < 0.6 && (
-        <div style={{position: 'absolute', left: Math.min(900, Math.max(180, hx + (n % 2 ? -190 : 190))) - 120, top: Math.max(620, hy - 260), width: 240, textAlign: 'center',
-          opacity: Math.min(1, hit * 2) * (1 - zoom * 1.6), transform: `scale(${0.7 + 0.5 * hit})`}}>
-          <span style={{display: 'inline-block', padding: '6px 26px', background: '#E5392E', border: '7px solid #2A1A05', borderRadius: 36,
-            fontFamily: F, fontWeight: 800, fontSize: 70, color: WHITE, boxShadow: '0 10px 0 rgba(0,0,0,0.25)'}}>×8</span>
-        </div>
       )}
     </>
   );
