@@ -136,18 +136,19 @@ const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: numbe
   );
 };
 
-// 0: belt vs chain side by side, then the belt alone with its two weak points
+// 0: scooter vs manual bike facing each other, each shows its drive; then the belt alone with its two weak points
 const Hook: F = ({t}) => {
   const s = w('hook', 6) - 0.05, h3 = at('hook3') - 0.05, m = at('hook4') - 0.05;
-  const k = out((t - h3) / 0.45), e = out(t / 0.5);
+  const k = out((t - h3) / 0.45), e = out(t / 0.5), p1 = back((t - s) / 0.4), p2 = back((t - w('hook2', 3) + 0.05) / 0.4);
   return (
     <Shot t={t} id="hook" look="dark" titles={[[0, 'VÌ SAO XE GA', 140], [s, 'CUROA, KHÔNG SÊN?', 110, 'orange'], [h3, 'HAO CÔNG HƠN', 135, 'orange'], [m, 'MAU MÒN HƠN', 140, 'orange']]} cx={shake(t, w('hook3', 3), 10)}>
       <Glow x={540} y={860} r={540} col="rgba(255,150,80,0.35)" />
-      <P n="curoa" w={380 + 220 * k} x={265 + 275 * k - 300 * (1 - e)} y={860} rz={-8} shadow={0.7} sweep={sw(t, 0.4)} />
-      {k < 1 ? <P n="sen" w={360} x={820 + 700 * k + 300 * (1 - e)} y={880} rz={6} shadow={0.7} sweep={sw(t, 0.9)} /> : null}
-      <Svg z={140} op={clamp(t / 0.3) * (1 - clamp((t - h3) / 0.2))}>
-        <text x={540} y={900} textAnchor="middle" fontFamily={fontFamily} fontWeight={800} fontSize={120} fill="#ffd45e" stroke={INK} strokeWidth={10} paintOrder="stroke">VS</text>
-      </Svg>
+      {k < 1 ? <>
+        <P n="xega" w={620} x={470 - 500 * (1 - e) - 900 * k} y={640} shadow={0.7} sweep={sw(t, 0.3)} />
+        <P n="xeso" w={620} x={610 + 500 * (1 - e) + 900 * k} y={1050} shadow={0.7} sweep={sw(t, 0.8)} />
+        {t > w('hook2', 3) - 0.05 ? <P n="sen" w={250 * clamp(p2, 0, 1.2)} x={190 - 900 * k} y={1130} z={40} shadow={0.5} rz={6} /> : null}
+      </> : null}
+      {t > s ? <P n="curoa" w={(250 + 350 * k) * clamp(p1, 0, 1.2)} x={890 - 350 * k} y={740 + 120 * k} z={40} rz={-8} shadow={0.6} sweep={sw(t, h3 + 0.2)} /> : null}
       <Svg z={120}>
         <Mark t={t} t0={w('hook3', 3)} x={790} y={700} ok={false} s={1} />
         <Mark t={t} t0={w('hook4', 1)} x={290} y={1030} ok={false} s={1} />
@@ -328,12 +329,12 @@ const Vote: F = ({t}) => {
   const big1 = t < v2, k1 = back((t - a - 0.1) / 0.4), k2 = back((t - v2) / 0.4);
   return (
     <Shot t={t} id="vote" look="navy" wipe="up" push={10} titles={[[a + 0.04, 'ANH EM CHỌN?', 135, 'gold']]}>
-      <P n="curoa" w={big1 ? 420 : 360} x={290} y={820} shadow={0.6} rz={-6} sweep={sw(t, a + 0.2)} />
-      <P n="sen" w={big1 ? 340 : 400} x={790} y={830} shadow={0.6} rz={6} sweep={sw(t, v2)} op={t < v2 ? 0.6 : 1} />
+      <P n="xega" w={big1 ? 540 : 480} x={390} y={640} shadow={0.6} sweep={sw(t, a + 0.2)} op={t < v2 ? 1 : 0.6} />
+      <P n="xeso" w={big1 ? 480 : 540} x={700} y={1010} shadow={0.6} sweep={sw(t, v2)} op={t < v2 ? 0.6 : 1} />
       <Svg z={80}>
         <g fontFamily={fontFamily} fontWeight={800} textAnchor="middle">
-          {t > a + 0.1 ? <g transform={`translate(290 1110) scale(${clamp(k1, 0, 1.3)})`}><rect x={-170} y={-70} width={340} height={120} rx={60} fill={GREEN} stroke="#fff" strokeWidth={6} /><text y={18} fontSize={62} fill="#fff">ÊM · GÕ 1</text></g> : null}
-          {t > v2 ? <g transform={`translate(790 1110) scale(${clamp(k2, 0, 1.3)})`}><rect x={-200} y={-70} width={400} height={120} rx={60} fill={BLUE} stroke="#fff" strokeWidth={6} /><text y={18} fontSize={62} fill="#fff">BỀN · GÕ 2</text></g> : null}
+          {t > a + 0.1 ? <g transform={`translate(835 640) scale(${clamp(k1, 0, 1.3)})`}><rect x={-160} y={-62} width={320} height={110} rx={55} fill={GREEN} stroke="#fff" strokeWidth={6} /><text y={16} fontSize={54} fill="#fff">ÊM · GÕ 1</text></g> : null}
+          {t > v2 ? <g transform={`translate(270 1010) scale(${clamp(k2, 0, 1.3)})`}><rect x={-180} y={-62} width={360} height={110} rx={55} fill={BLUE} stroke="#fff" strokeWidth={6} /><text y={16} fontSize={54} fill="#fff">BỀN · GÕ 2</text></g> : null}
         </g>
       </Svg>
     </Shot>
