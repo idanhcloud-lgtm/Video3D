@@ -6,10 +6,10 @@ Kênh xe, 2.5D, khoảng 40–45 s sau khi tăng tốc x1.1. Công thức: câu 
 
 | id | Lời |
 |---|---|
-| hook | Dây curoa hao công hơn sên, |
-| hook2 | lại mau mòn hơn sên, |
-| hook3 | vậy mà xe ga nào cũng dùng nó. |
-| why | Tại sao? |
+| hook | Vì sao xe ga lại chạy dây curoa |
+| hook2 | mà không dùng sên? |
+| hook3 | Trong khi curoa hao công hơn, |
+| hook4 | lại mau mòn hơn sên. |
 | open | Mở lốc nồi ra là thấy. |
 | two | Bên trong có hai cái nồi: |
 | front | nồi trước gắn với động cơ, |
@@ -43,7 +43,7 @@ Kênh xe, 2.5D, khoảng 40–45 s sau khi tăng tốc x1.1. Công thức: câu 
 - "Hao công hơn sên": CVT dây curoa có hiệu suất truyền thấp hơn xích (ma sát, trượt dây). Không nêu con số phần trăm trong lời đọc.
 - "Hao xăng hơn xe số một chút": nói chung, có chữ "thường"; còn phụ thuộc động cơ, trọng lượng xe.
 - Chu kỳ thay dây: tùy hãng và cách chạy, thường khoảng 20.000–25.000 km (theo sổ bảo dưỡng của từng mẫu xe). Lời đọc dùng "chừng".
-- "Xe ga nào cũng dùng": đúng với xe tay ga phổ thông ở Việt Nam; vài dòng maxi-scooter đặc biệt có thể khác. Nếu sợ bị bắt bẻ, đổi thành "gần như xe ga nào cũng dùng nó" (thêm 2 chữ).
+- Mở đầu bằng câu hỏi "Vì sao xe ga…" theo yêu cầu của anh; câu sau nêu nghịch lý (curoa thua sên ở hai điểm) để giữ người xem.
 
 ## Câu hỏi cho bong bóng bình luận (là câu hỏi, không bịa lời người xem)
 
