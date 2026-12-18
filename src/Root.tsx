@@ -5,6 +5,7 @@ import {FRAME} from './engine/camera';
 import {WAREHOUSE_DURATION, Warehouse3D} from './scenes/Warehouse3D';
 import {CUROA25_DURATION, Curoa25} from './scenes/Curoa25';
 import {TT} from './common/Captions';
+import {DEPTH_TEST_DURATION, DepthTest} from './scenes/DepthTest';
 import {VIDEO} from './theme';
 
 export const RemotionRoot: React.FC = () => {
@@ -42,6 +43,15 @@ export const RemotionRoot: React.FC = () => {
         component={Curoa25}
         defaultProps={{guides: false}}
         durationInFrames={CUROA25_DURATION}
+        fps={TT.fps}
+        width={TT.width}
+        height={TT.height}
+      />
+      <Composition
+        id="DepthTest"
+        component={DepthTest}
+        defaultProps={{mode: 'depth' as 'flat' | 'depth', n: 'noitruoc'}}
+        durationInFrames={DEPTH_TEST_DURATION}
         fps={TT.fps}
         width={TT.width}
         height={TT.height}
