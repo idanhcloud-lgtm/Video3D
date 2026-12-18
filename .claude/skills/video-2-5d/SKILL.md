@@ -60,6 +60,10 @@ Copy `templates/video-2-5d/scenes/Ghep25.tsx` or `Xethai25.tsx` and change the s
   - `Contact` under objects standing on a floor (white looks with `floorY`); `lift` shrinks it when the object rises.
   - `dof(z, focus)` returns blur + haze for a sprite at depth z.
   - `Turn`: turntable from photos of one object at several angles (`public/common25/noi0..noi90` = front pulley at 0/30/60/90 deg). Ask ChatGPT for "the SAME object shown 4 times: front, 30, 60, exact side, identical design and lighting".
+- **3D relief from a sprite** (three.js, `src/common/DepthCard.tsx`) for 2-4 key shots of solid objects (pulleys, gauges, nozzles, sprockets; not chains, springs or whole bikes):
+  - Maps: `.venv/bin/python tools/depth_card.py <sheet.png> public/<slug> <same names as green_cut> --rows N [--depth <sheet_depth.png>]`. The optional depth sheet comes from ChatGPT: upload the same sheet with "Create a grayscale depth map of this exact image, same size and same object positions. White = closest, black = farthest, background pure black." It returns a shaded clay render, so only its fine detail is used.
+  - Use: `Card3D` in `src/scenes/Curoa25.tsx` (put it in the Shot's `over`, it fades with the shot). Animate `yaw` within about +-0.5 rad and sweep `light`; anything that must sit on top of the object goes after it in `over`.
+  - Cost: about 0.5 s per frame on the cloud CPU for a shot with one card.
 - Register in `src/Root.tsx` (import + `<Composition id=… durationInFrames={DURATION} fps={30} width={1080} height={1920} …/>`). Type-check: `npx tsc --noEmit -p .`
 
 ## 6. Sound bed
