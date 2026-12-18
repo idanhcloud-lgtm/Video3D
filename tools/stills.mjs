@@ -7,8 +7,9 @@ import path from 'node:path';
 
 const [id, outDir, list, flag] = process.argv.slice(2);
 const props = {guides: flag === '--guides'};
-const browserExecutable = '/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell';
-const cloud = fs.existsSync(browserExecutable); // no GPU there: software WebGL
+// cloud container: preinstalled headless shell (version folder changes, so the symlink first), no GPU: software WebGL
+const browserExecutable = ['/opt/pw-browsers/chromium_headless_shell', '/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell'].find((p) => fs.existsSync(p));
+const cloud = Boolean(browserExecutable);
 const opts = {
   browserExecutable: cloud ? browserExecutable : null,
   chromiumOptions: {gl: cloud ? 'swangle' : 'angle'},

@@ -3,6 +3,8 @@ import {BlenderShot, blenderShotMetadata} from './scenes/BlenderShot';
 import {ENGINE_DURATION, EngineTikTok} from './scenes/EngineTikTok';
 import {FRAME} from './engine/camera';
 import {WAREHOUSE_DURATION, Warehouse3D} from './scenes/Warehouse3D';
+import {CUROA25_DURATION, Curoa25} from './scenes/Curoa25';
+import {TT} from './common/Captions';
 import {VIDEO} from './theme';
 
 export const RemotionRoot: React.FC = () => {
@@ -34,6 +36,15 @@ export const RemotionRoot: React.FC = () => {
         fps={VIDEO.fps}
         width={VIDEO.width}
         height={VIDEO.height}
+      />
+      <Composition
+        id="Curoa25"
+        component={Curoa25}
+        defaultProps={{guides: false}}
+        durationInFrames={CUROA25_DURATION}
+        fps={TT.fps}
+        width={TT.width}
+        height={TT.height}
       />
     </>
   );

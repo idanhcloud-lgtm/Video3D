@@ -14,9 +14,12 @@ Config.setOverwriteOutput(true);
 // Cloud sessions: no GPU and no Chrome download. Reuse the preinstalled headless shell and run WebGL
 // (three.js) in software (ANGLE on SwiftShader). On a normal machine Remotion downloads its own Chrome
 // and uses the GPU through ANGLE, which renders the 3D scenes many times faster.
-const preinstalled =
-  '/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell';
-if (fs.existsSync(preinstalled)) {
+// The version folder changes between container images, so try the stable symlink first.
+const preinstalled = [
+  '/opt/pw-browsers/chromium_headless_shell',
+  '/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell',
+].find((p) => fs.existsSync(p));
+if (preinstalled) {
   Config.setBrowserExecutable(preinstalled);
   Config.setChromiumOpenGlRenderer('swangle');
 } else {
