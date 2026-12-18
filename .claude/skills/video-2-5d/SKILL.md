@@ -16,7 +16,7 @@ No real 3D inserts. Videos and stills are not committed (`out/` is ignored); sen
 
 ## 0. Setup
 - Pick a short slug (e.g. `ghep25`) and check it is free: `ls public/voice src/data src/scenes tools | grep -i <slug>`.
-- Python is `.venv/bin/python` (numpy, scipy, pillow). Exports go to `out/videos/YYYY-MM-DD/`.
+- Python is `.venv/bin/python` (numpy, scipy, pillow). Shared sprites for every video live in `public/common25/` (sizes in `src/data/common25Sprites.json`). Exports go to `out/videos/YYYY-MM-DD/`.
 
 ## 1. Script
 - **Bike channel**: a question riders argue about → look inside → được gì / mất gì → vote "gõ 1 / gõ 2", about 40 s. No "lắp ráp" format.
@@ -53,6 +53,13 @@ Copy `templates/video-2-5d/scenes/Ghep25.tsx` or `Xethai25.tsx` and change the s
 - Shot table: `CUT` map of shot id → `at('<phraseId>') - 0.02`. `Shot` takes wipe (`circle | left | up | fade`), titles `[t0, text, size, tone]` and children.
 - Subtitles: `<Subtitle t phrases upcoming="#dfe4ea" />` (`src/common/Captions.tsx`). One line, no grey bar. Keep `GLUE` empty unless a name must stay on one line.
 - Layout: real subject big and central, metaphor objects small; text never on the main object; all text ≥ 80 px from edges; long chips wrap; no white flash overlays.
+- **Depth kit** (makes cut-outs read as 3D; use it in most shots):
+  - Camera drift: `Shot drift={40-70}` slides the camera across the shot; with sprites at different `z` this gives real parallax. Push-in alone looks flat.
+  - Debris: `Shot debris={2}` adds floating small parts from `public/common25/` (nut, washer, bolt, spring, bushing, o-ring): far ones hazy, near ones big and blurred. Keep near ones out of the subtitle band (done in `Debris`).
+  - `rim={0.4-0.7}` on `Sprite`/`P`: warm edge light top-left, cool fill bottom-right.
+  - `Contact` under objects standing on a floor (white looks with `floorY`); `lift` shrinks it when the object rises.
+  - `dof(z, focus)` returns blur + haze for a sprite at depth z.
+  - `Turn`: turntable from photos of one object at several angles (`public/common25/noi0..noi90` = front pulley at 0/30/60/90 deg). Ask ChatGPT for "the SAME object shown 4 times: front, 30, 60, exact side, identical design and lighting".
 - Register in `src/Root.tsx` (import + `<Composition id=… durationInFrames={DURATION} fps={30} width={1080} height={1920} …/>`). Type-check: `npx tsc --noEmit -p .`
 
 ## 6. Sound bed

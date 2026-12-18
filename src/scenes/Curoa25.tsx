@@ -1,6 +1,7 @@
 import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {SafeGuides, Subtitle, TT} from '../common/Captions';
-import {Bg, Pill, Sprite, Stage, Title, back, clamp, io, key, lin, out, type Look, type SpriteProps, type Tone} from '../common/Fx25';
+import {Bg, Contact, Debris, Pill, Sprite, Stage, Title, Turn, back, clamp, io, key, lin, out, type DebrisItem, type Look, type SpriteProps, type Tone, type View} from '../common/Fx25';
+import common from '../data/common25Sprites.json';
 import {makeVoice} from '../common/voice';
 import voice from '../data/curoa25Voice.json';
 import sizes from '../data/curoa25Sprites.json';
@@ -18,6 +19,9 @@ const P: React.FC<Omit<SpriteProps, 'src' | 'size'> & {n: string}> = ({n, ...r})
 const sw = (t: number, t0: number, d = 0.8) => (t - t0) / d;
 const shake = (t: number, t0: number, a = 14) => (t > t0 && t < t0 + 0.5 ? a * Math.exp(-(t - t0) * 8) * Math.sin((t - t0) * 70) : 0);
 type F = React.FC<{t: number}>;
+const CS = common as unknown as Record<string, [number, number]>;
+const DEB: DebrisItem[] = ['tan', 'longden', 'bulong', 'loxo', 'bacdong', 'gioang'].map((n) => ({src: `common25/${n}.png`, size: CS[n]}));
+const NOI: View[] = [0, 30, 60, 90].map((deg) => ({src: `common25/noi${deg}.png`, size: CS[`noi${deg}`], deg}));
 
 const CUT = {
   hook: 0, open: at('open') - 0.02, two: at('two') - 0.02, vbelt: at('vbelt') - 0.02, rev: at('rev') - 0.02, push: at('push') - 0.02,
@@ -120,7 +124,7 @@ const Section: React.FC<{g: number; y0?: number}> = ({g, y0 = 1160}) => {
 };
 
 type T = [number, string, number?, Tone?];
-const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: number; wipe?: 'circle' | 'left' | 'up' | 'fade'; push?: number; cx?: number; over?: React.ReactNode; children: React.ReactNode}> = ({t, id, look, titles, floorY = 1200, wipe = 'fade', push = 45, cx = 0, over, children}) => {
+const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: number; wipe?: 'circle' | 'left' | 'up' | 'fade'; push?: number; cx?: number; drift?: number; debris?: number; over?: React.ReactNode; children: React.ReactNode}> = ({t, id, look, titles, floorY = 1200, wipe = 'fade', push = 45, cx = 0, drift = 0, debris = 0, over, children}) => {
   const a = CUT[id], b = endOf(id), k = (t - a) / 0.32, first = id === 'hook';
   const clip = wipe === 'circle' ? `circle(${out(k) * 1450}px at 540px 880px)` : wipe === 'left' ? `inset(0 0 0 ${(1 - io(k)) * 100}%)` : wipe === 'up' ? `inset(${(1 - io(k)) * 100}% 0 0 0)` : undefined;
   const op = (first ? 1 : clamp((t - a) / 0.16)) * (1 - clamp((t - b) / 0.14));
@@ -130,7 +134,10 @@ const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: numbe
       {titles.map(([t0, s, size = 130, tone], i) => (
         <Title key={s} t={t} t0={t0} t1={(i + 1 < titles.length ? titles[i + 1][0] - 0.03 : b + 0.04)} text={s} top={270 - (size - 110) * 0.28} size={size} tone={tone ?? (look === 'white' ? 'ink' : 'silver')} />
       ))}
-      <Stage op={op} cz={first ? key(t, [[0, -30], [b, push]], lin) : key(t, [[a, -240], [a + 0.45, 0], [b, push]], out)} cx={cx}>{children}</Stage>
+      <Stage op={op} cz={first ? key(t, [[0, -30], [b, push]], lin) : key(t, [[a, -240], [a + 0.45, 0], [b, push]], out)} cx={cx + drift * (2 * clamp((t - a) / Math.max(0.5, b - a)) - 1)} cy={-0.35 * drift * (2 * clamp((t - a) / Math.max(0.5, b - a)) - 1)}>
+        {debris ? <Debris t={t} items={DEB} seed={IDS.indexOf(id) + 1} near={debris} far={debris + 2} /> : null}
+        {children}
+      </Stage>
       {over}
     </AbsoluteFill>
   );
@@ -159,9 +166,9 @@ const Hook: F = ({t}) => {
 const Open: F = ({t}) => {
   const a = CUT.open;
   return (
-    <Shot t={t} id="open" look="blue" wipe="circle" push={30} titles={[[a + 0.04, 'MỞ LỐC NỒI', 145, 'gold']]}>
+    <Shot t={t} id="open" look="blue" wipe="circle" push={30} drift={70} debris={2} titles={[[a + 0.04, 'MỞ LỐC NỒI', 145, 'gold']]}>
       <Glow x={540} y={860} r={540} col="rgba(120,180,255,0.45)" />
-      <P n="locnoi" w={980} x={540} y={870} shadow={0.8} sweep={sw(t, a + 0.35)} rx={key(t, [[a, 25], [a + 0.8, 0]], out)} />
+      <P n="locnoi" w={980} x={540} y={870} shadow={0.8} rim={0.7} sweep={sw(t, a + 0.35)} rx={key(t, [[a, 25], [a + 0.8, 0]], out)} />
     </Shot>
   );
 };
@@ -169,13 +176,15 @@ const Two: F = ({t}) => {
   const a = CUT.two, f = at('front') - 0.05, r = at('rear') - 0.05;
   const hiF = t > f && t < r, hiR = t > r;
   return (
-    <Shot t={t} id="two" look="white" wipe="left" floorY={1130} push={15} titles={[[a + 0.04, 'HAI CÁI NỒI', 145, 'ink']]}
+    <Shot t={t} id="two" look="white" wipe="left" floorY={1130} push={15} drift={40} titles={[[a + 0.04, 'HAI CÁI NỒI', 145, 'ink']]}
       over={<>
         <Pill t={t} t0={f} t1={CUT.vbelt} x={290} y={1215} text="NỒI TRƯỚC · ĐỘNG CƠ" bg={BLUE} size={38} />
         <Pill t={t} t0={r} t1={CUT.vbelt} x={790} y={1215} text="NỒI SAU · BÁNH XE" bg={RED} size={38} />
       </>}>
-      <P n="noitruoc" w={hiF ? 470 : 420} x={290} y={860} shadow={0.6} reflect={0.25} sweep={sw(t, f)} op={hiR ? 0.6 : 1} />
-      <P n="noisau" w={hiR ? 480 : 430} x={790} y={860} shadow={0.6} reflect={0.25} sweep={sw(t, r)} op={hiF ? 0.6 : 1} />
+      <Contact x={290} y={1120} w={400} />
+      <Contact x={790} y={1120} w={420} />
+      <Turn views={NOI} angle={key(t, [[a, 90], [f + 0.3, 20], [r, 0]], io)} w={420} h={hiF ? 470 : 420} x={290} y={880} shadow={0.3} rim={0.4} />
+      <P n="noisau" w={hiR ? 480 : 430} x={790} y={880} shadow={0.3} rim={0.4} sweep={sw(t, r)} op={hiF ? 0.6 : 1} />
     </Shot>
   );
 };
@@ -193,9 +202,9 @@ const VBelt: F = ({t}) => {
 const Rev: F = ({t}) => {
   const a = CUT.rev, b = w('balls', 3) - 0.05, k = clamp((t - b) / 0.6);
   return (
-    <Shot t={t} id="rev" look="navy" wipe="circle" push={30} titles={[[a + 0.04, 'VẶN GA', 160, 'gold'], [b, 'BI VĂNG RA', 150]]}>
+    <Shot t={t} id="rev" look="navy" wipe="circle" push={30} drift={60} debris={2} titles={[[a + 0.04, 'VẶN GA', 160, 'gold'], [b, 'BI VĂNG RA', 150]]}>
       <Glow x={540} y={860} r={520} col="rgba(255,190,120,0.4)" />
-      <P n="noicat" w={560} x={540} y={870} shadow={0.7} rz={t < b ? 0 : 4 * Math.sin(t * 30) * (1 - k)} sweep={sw(t, a + 0.2)} />
+      <P n="noicat" w={560} x={540} y={870} shadow={0.7} rim={0.7} rz={t < b ? 0 : 4 * Math.sin(t * 30) * (1 - k)} sweep={sw(t, a + 0.2)} />
       <Svg z={80}>
         {[-1, 0, 1].map((i) => <Arrow key={i} x1={600} y1={870 + i * 170} x2={860} y2={870 + i * 230} k={out((t - b - 0.1 * (i + 1)) / 0.4)} />)}
       </Svg>
@@ -252,9 +261,9 @@ const Smooth: F = ({t}) => {
 const Key: F = ({t}) => {
   const a = CUT.key, s = w('key', 4) - 0.05;
   return (
-    <Shot t={t} id="key" look="red" wipe="up" cx={shake(t, s, 12)} titles={[[a + 0.04, 'CHỖ SÊN CHỊU THUA', 115, 'white']]}>
+    <Shot t={t} id="key" look="red" wipe="up" drift={60} debris={2} cx={shake(t, s, 12)} titles={[[a + 0.04, 'CHỖ SÊN CHỊU THUA', 115, 'white']]}>
       <Glow x={540} y={860} r={520} col="rgba(255,90,60,0.45)" />
-      <P n="sen" w={760} x={540} y={880} rz={-6} shadow={0.7} sweep={sw(t, a + 0.25)} filter={t > s ? `brightness(${1 - 0.25 * clamp((t - s) / 0.4)})` : ''} />
+      <P n="sen" w={760} x={540} y={880} rz={-6} shadow={0.7} rim={0.6} sweep={sw(t, a + 0.25)} filter={t > s ? `brightness(${1 - 0.25 * clamp((t - s) / 0.4)})` : ''} />
     </Shot>
   );
 };
@@ -273,9 +282,9 @@ const Chain: F = ({t}) => {
 const Need: F = ({t}) => {
   const a = CUT.need, h = w('need', 6) - 0.05, c = w('need', 9) - 0.05;
   return (
-    <Shot t={t} id="need" look="dark" wipe="circle" push={25} titles={[[a + 0.04, 'MUỐN ĐỔI SỐ', 140], [h, 'PHẢI CÓ HỘP SỐ', 125, 'orange'], [c, '+ CẦN SỐ', 150, 'orange']]}>
+    <Shot t={t} id="need" look="dark" wipe="circle" push={25} drift={60} debris={2} titles={[[a + 0.04, 'MUỐN ĐỔI SỐ', 140], [h, 'PHẢI CÓ HỘP SỐ', 125, 'orange'], [c, '+ CẦN SỐ', 150, 'orange']]}>
       <Glow x={540} y={860} r={500} col="rgba(200,215,240,0.3)" />
-      <P n="canso" w={720} x={540} y={880} shadow={0.7} rz={t > c ? -8 * Math.sin(Math.min(1, (t - c) / 0.3) * Math.PI) : 0} sweep={sw(t, c)} />
+      <P n="canso" w={720} x={540} y={880} shadow={0.7} rim={0.7} rz={t > c ? -8 * Math.sin(Math.min(1, (t - c) / 0.3) * Math.PI) : 0} sweep={sw(t, c)} />
     </Shot>
   );
 };
@@ -307,7 +316,7 @@ const Lose: F = ({t}) => {
 const L2: F = ({t}) => {
   const a = CUT.l2, th = w('l2', 8) - 0.05, km = Math.round(20000 * io((t - a) / 1.6));
   return (
-    <Shot t={t} id="l2" look="dark" wipe="left" push={20} titles={[[a + 0.04, `~${km.toLocaleString('de-DE')} KM`, 130, 'gold'], [th, 'NÊN THAY DÂY', 140]]}>
+    <Shot t={t} id="l2" look="dark" wipe="left" push={20} drift={50} debris={2} titles={[[a + 0.04, `~${km.toLocaleString('de-DE')} KM`, 130, 'gold'], [th, 'NÊN THAY DÂY', 140]]}>
       <Glow x={540} y={860} r={500} col="rgba(255,200,120,0.3)" />
       <P n="dongho" w={560} x={540} y={820} shadow={0.7} sweep={sw(t, a + 0.3)} />
       {t > th ? <P n="cole" w={230} x={850} y={1060} z={60} shadow={0.5} rz={-20 + 15 * back((t - th) / 0.4)} op={clamp((t - th) / 0.2)} /> : null}
@@ -317,9 +326,9 @@ const L2: F = ({t}) => {
 const L3: F = ({t}) => {
   const a = CUT.l3, n = w('l3', 4) - 0.05;
   return (
-    <Shot t={t} id="l3" look="red" wipe="circle" cx={shake(t, a + 0.15, 14)} titles={[[a + 0.04, 'DÂY ĐỨT', 165, 'white'], [n, 'LÀ NẰM ĐƯỜNG', 140, 'orange']]}>
+    <Shot t={t} id="l3" look="red" wipe="circle" drift={50} debris={2} cx={shake(t, a + 0.15, 14)} titles={[[a + 0.04, 'DÂY ĐỨT', 165, 'white'], [n, 'LÀ NẰM ĐƯỜNG', 140, 'orange']]}>
       <Glow x={540} y={860} r={520} col="rgba(255,70,50,0.5)" />
-      <P n="curoadut" w={680} x={540} y={900} rz={-5} shadow={0.7} />
+      <P n="curoadut" w={680} x={540} y={900} rz={-5} shadow={0.7} rim={0.6} />
       {t > n ? <P n="canhbao" w={200} x={850} y={700} z={80} shadow={0.5} rz={6 * Math.sin(t * 8)} op={clamp((t - n) / 0.2)} /> : null}
     </Shot>
   );

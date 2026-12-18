@@ -30,12 +30,13 @@ export type SpriteProps = {
   src: string; size: [number, number]; w: number; x: number; y: number; z?: number;
   rx?: number; ry?: number; rz?: number; blur?: number; op?: number; sweep?: number; filter?: string;
   shadow?: number; reflect?: number; origin?: string;
+  rim?: number; // 0..1 thin warm edge light on the top-left (key light side)
 };
-export const Sprite: React.FC<SpriteProps> = ({src, size, w, x, y, z = 0, rx = 0, ry = 0, rz = 0, blur = 0, op = 1, sweep, filter = '', shadow = 0, reflect = 0, origin = '50% 50%'}) => {
+export const Sprite: React.FC<SpriteProps> = ({src, size, w, x, y, z = 0, rx = 0, ry = 0, rz = 0, blur = 0, op = 1, sweep, filter = '', shadow = 0, reflect = 0, origin = '50% 50%', rim = 0}) => {
   if (op <= 0.002) return null;
   const h = (w * size[1]) / size[0];
   const url = staticFile(src);
-  const f = `${filter}${blur > 0.3 ? ` blur(${blur.toFixed(1)}px)` : ''}${shadow ? ` drop-shadow(0 ${26 * shadow}px ${30 * shadow}px rgba(0,0,0,${0.45 * shadow}))` : ''}`.trim();
+  const f = `${filter}${rim > 0 ? ` drop-shadow(-2px -3px 1px rgba(255,236,210,${(0.85 * rim).toFixed(2)})) drop-shadow(3px 2px 2px rgba(120,170,255,${(0.35 * rim).toFixed(2)}))` : ''}${blur > 0.3 ? ` blur(${blur.toFixed(1)}px)` : ''}${shadow ? ` drop-shadow(0 ${26 * shadow}px ${30 * shadow}px rgba(0,0,0,${0.45 * shadow}))` : ''}`.trim();
   const sw = (sweep ?? 0) * 160;
   return (
     <div style={{position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, opacity: op, transformOrigin: origin, transform: `translateZ(${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotate(${rz}deg)`}}>
@@ -144,3 +145,73 @@ export const Streaks: React.FC<{t: number; op: number; n?: number; color?: strin
       })}
     </div>
   );
+
+// ---------------- depth kit: things that make flat cut-outs read as 3D ----------------
+
+// Contact shadow on the floor under an object: a tight dark core plus a wide soft pool.
+// lift = how far the object floats above the floor (px): the shadow shrinks and fades as it rises.
+export const Contact: React.FC<{x: number; y: number; w: number; z?: number; lift?: number; op?: number}> = ({x, y, w, z = 0, lift = 0, op = 1}) => {
+  const k = 1 / (1 + lift / 140);
+  return (
+    <div style={{position: 'absolute', left: x - w / 2, top: y - w * 0.09, width: w, height: w * 0.18, transform: `translateZ(${z}px) rotateX(78deg) scale(${0.55 + 0.45 * k})`, opacity: op * k}}>
+      <div style={{position: 'absolute', inset: '-60% -15%', borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(0,0,0,0.38), rgba(0,0,0,0) 100%)', filter: 'blur(14px)'}} />
+      <div style={{position: 'absolute', inset: '25% 18%', borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(0,0,0,0.75), rgba(0,0,0,0) 100%)', filter: 'blur(5px)'}} />
+    </div>
+  );
+};
+
+// Depth of field and haze for a sprite at depth z (CSS px, + toward the camera). focus = the sharp plane.
+export const dof = (z: number, focus = 0, haze = '#0b1020') => {
+  const d = z - focus;
+  const blur = Math.min(26, Math.abs(d) * (d > 0 ? 0.045 : 0.022));
+  const fog = d < 0 ? Math.min(0.55, -d / 1400) : 0;
+  return {blur, filter: fog > 0.01 ? `brightness(${1 - fog * 0.6}) contrast(${1 - fog * 0.5})` : '', haze, fog};
+};
+
+// Floating small parts in front of and behind the subject. Placed in the Stage, so any camera move (cx, cy, cz)
+// gives real parallax: near parts sweep fast and blurred, far parts crawl and fade into the background.
+export type DebrisItem = {src: string; size: [number, number]};
+export const Debris: React.FC<{t: number; items: DebrisItem[]; seed?: number; near?: number; far?: number; op?: number; focus?: number}> = ({t, items, seed = 1, near = 3, far = 5, op = 1, focus = 0}) => {
+  const h = (i: number, k: number) => { const v = Math.sin((i + 1) * k * (seed + 0.37)) * 43758.5453; return v - Math.floor(v); };
+  const list = [
+    ...Array.from({length: far}, (_, i) => ({i, z: -500 - 500 * h(i, 3.1), w: 110 + 70 * h(i, 5.3), near: false})),
+    ...Array.from({length: near}, (_, i) => ({i: i + 50, z: 380 + 260 * h(i + 50, 3.1), w: 150 + 90 * h(i + 50, 5.3), near: true})),
+  ];
+  return (
+    <>
+      {list.map(({i, z, w, near: nr}) => {
+        const it = items[Math.floor(h(i, 7.7) * items.length) % items.length];
+        const side = nr ? (h(i, 2.2) < 0.5 ? -1 : 1) : 0;
+        const x = nr ? 540 + side * (230 + 120 * h(i, 4.4)) : 80 + 920 * h(i, 4.4);
+        const y = nr ? 480 + 620 * h(i, 6.6) : 420 + 900 * h(i, 6.6);
+        const d = dof(z, focus);
+        return (
+          <Sprite key={i} src={it.src} size={it.size} w={w} x={x + 18 * Math.sin(t * 0.6 + i)} y={y + 24 * Math.sin(t * 0.8 + i * 2)} z={z}
+            rz={(t * (nr ? 14 : 8) + 360 * h(i, 9.9)) % 360} ry={25 * Math.sin(t * 0.5 + i)} blur={d.blur} filter={d.filter} op={op * (nr ? 0.95 : 0.8)} />
+        );
+      })}
+    </>
+  );
+};
+
+// A "turntable" from a few photos of the same object at known angles (e.g. 0/30/60/90 deg).
+// Between two views the outgoing one keeps turning a little (rotateY) while the incoming one finishes the turn,
+// crossfaded around the midpoint; a light sweep over the switch hides the seam.
+export type View = {src: string; size: [number, number]; deg: number};
+export const Turn: React.FC<{views: View[]; angle: number; w: number; x: number; y: number; z?: number; shadow?: number; rim?: number; h?: number}> = ({views, angle, w, x, y, z = 0, shadow = 0.6, rim = 0, h}) => {
+  const vs = [...views].sort((a, b) => a.deg - b.deg);
+  const a = clamp(angle, vs[0].deg, vs[vs.length - 1].deg);
+  let i = 0;
+  while (i < vs.length - 2 && a > vs[i + 1].deg) i++;
+  const A = vs[i], B = vs[i + 1], span = B.deg - A.deg, f = (a - A.deg) / span;
+  const mix = clamp((f - 0.35) / 0.3);
+  // keep the on-screen height constant: width follows each photo's aspect ratio
+  const H = h ?? (w * A.size[1]) / A.size[0];
+  const wOf = (v: View) => (H * v.size[0]) / v.size[1];
+  return (
+    <>
+      <Sprite src={A.src} size={A.size} w={wOf(A)} x={x} y={y} z={z} ry={f * span * 0.45} op={1 - mix} shadow={shadow} rim={rim} sweep={f > 0.2 && f < 0.8 ? (f - 0.2) / 0.6 : undefined} />
+      <Sprite src={B.src} size={B.size} w={wOf(B)} x={x} y={y} z={z} ry={-(1 - f) * span * 0.45} op={mix} shadow={shadow} rim={rim} />
+    </>
+  );
+};
