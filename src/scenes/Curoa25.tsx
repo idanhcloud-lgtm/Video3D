@@ -2,6 +2,7 @@ import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from '
 import {SafeGuides, Subtitle, TT} from '../common/Captions';
 import {Bg, Contact, Debris, Pill, Sprite, Stage, Title, Turn, back, clamp, io, key, lin, out, type DebrisItem, type Look, type SpriteProps, type Tone, type View} from '../common/Fx25';
 import common from '../data/common25Sprites.json';
+import {DepthCard} from '../common/DepthCard';
 import {makeVoice} from '../common/voice';
 import voice from '../data/curoa25Voice.json';
 import sizes from '../data/curoa25Sprites.json';
@@ -123,6 +124,20 @@ const Section: React.FC<{g: number; y0?: number}> = ({g, y0 = 1160}) => {
   );
 };
 
+// A sprite rendered as real relief (three.js, src/common/DepthCard.tsx) laid over the shot; fades with the shot.
+// Keep yaw within about +-0.5 rad: the back of the object has no image data.
+const Card3D: React.FC<{t: number; id: Id; n: string; x: number; y: number; px: number; yaw: number; light: number; spin?: number}> = ({t, id, n, x, y, px, yaw, light, spin}) => {
+  const a = CUT[id], b = endOf(id);
+  const op = clamp((t - a) / 0.2) * (1 - clamp((t - b) / 0.14));
+  if (op <= 0.002) return null;
+  const cw = Math.round(px * 1.5), ch = Math.round((px * 1.5 * S[n][1]) / S[n][0] + px * 0.3);
+  return (
+    <div style={{position: 'absolute', left: x - cw / 2, top: y - ch / 2, width: cw, height: ch, opacity: op, filter: 'drop-shadow(0 26px 30px rgba(0,0,0,0.4))'}}>
+      <DepthCard name={`curoa25/${n}`} size={S[n]} width={cw} height={ch} px={px} yaw={yaw} light={light} spin={spin} />
+    </div>
+  );
+};
+
 type T = [number, string, number?, Tone?];
 const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: number; wipe?: 'circle' | 'left' | 'up' | 'fade'; push?: number; cx?: number; drift?: number; debris?: number; over?: React.ReactNode; children: React.ReactNode}> = ({t, id, look, titles, floorY = 1200, wipe = 'fade', push = 45, cx = 0, drift = 0, debris = 0, over, children}) => {
   const a = CUT[id], b = endOf(id), k = (t - a) / 0.32, first = id === 'hook';
@@ -178,13 +193,13 @@ const Two: F = ({t}) => {
   return (
     <Shot t={t} id="two" look="white" wipe="left" floorY={1130} push={15} drift={40} titles={[[a + 0.04, 'HAI CÁI NỒI', 145, 'ink']]}
       over={<>
+        <Card3D t={t} id="two" n="noisau" x={790} y={880} px={hiR ? 470 : 420} yaw={key(t, [[a, 0.45], [r, -0.1], [CUT.vbelt, -0.35]], io)} light={key(t, [[a, 2.4], [CUT.vbelt, 0.6]], io)} />
         <Pill t={t} t0={f} t1={CUT.vbelt} x={290} y={1215} text="NỒI TRƯỚC · ĐỘNG CƠ" bg={BLUE} size={38} />
         <Pill t={t} t0={r} t1={CUT.vbelt} x={790} y={1215} text="NỒI SAU · BÁNH XE" bg={RED} size={38} />
       </>}>
       <Contact x={290} y={1120} w={400} />
       <Contact x={790} y={1120} w={420} />
       <Turn views={NOI} angle={key(t, [[a, 90], [f + 0.3, 20], [r, 0]], io)} w={420} h={hiF ? 470 : 420} x={290} y={880} shadow={0.3} rim={0.4} />
-      <P n="noisau" w={hiR ? 480 : 430} x={790} y={880} shadow={0.3} rim={0.4} sweep={sw(t, r)} op={hiF ? 0.6 : 1} />
     </Shot>
   );
 };
@@ -202,12 +217,14 @@ const VBelt: F = ({t}) => {
 const Rev: F = ({t}) => {
   const a = CUT.rev, b = w('balls', 3) - 0.05, k = clamp((t - b) / 0.6);
   return (
-    <Shot t={t} id="rev" look="navy" wipe="circle" push={30} drift={60} debris={2} titles={[[a + 0.04, 'VẶN GA', 160, 'gold'], [b, 'BI VĂNG RA', 150]]}>
+    <Shot t={t} id="rev" look="navy" wipe="circle" push={30} drift={60} debris={2} titles={[[a + 0.04, 'VẶN GA', 160, 'gold'], [b, 'BI VĂNG RA', 150]]}
+      over={<>
+        <Card3D t={t} id="rev" n="noicat" x={540} y={880} px={540} yaw={key(t, [[a, -0.5], [b, 0.05], [CUT.push, 0.4]], io)} light={key(t, [[a, 2.6], [CUT.push, 0.5]], io)} spin={t < b ? 0 : 0.07 * Math.sin(t * 30) * (1 - k)} />
+        <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+          {[-1, 0, 1].map((i) => <Arrow key={i} x1={640} y1={880 + i * 170} x2={900} y2={880 + i * 230} k={out((t - b - 0.1 * (i + 1)) / 0.4)} />)}
+        </svg>
+      </>}>
       <Glow x={540} y={860} r={520} col="rgba(255,190,120,0.4)" />
-      <P n="noicat" w={560} x={540} y={870} shadow={0.7} rim={0.7} rz={t < b ? 0 : 4 * Math.sin(t * 30) * (1 - k)} sweep={sw(t, a + 0.2)} />
-      <Svg z={80}>
-        {[-1, 0, 1].map((i) => <Arrow key={i} x1={600} y1={870 + i * 170} x2={860} y2={870 + i * 230} k={out((t - b - 0.1 * (i + 1)) / 0.4)} />)}
-      </Svg>
     </Shot>
   );
 };
@@ -316,9 +333,9 @@ const Lose: F = ({t}) => {
 const L2: F = ({t}) => {
   const a = CUT.l2, th = w('l2', 8) - 0.05, km = Math.round(20000 * io((t - a) / 1.6));
   return (
-    <Shot t={t} id="l2" look="dark" wipe="left" push={20} drift={50} debris={2} titles={[[a + 0.04, `~${km.toLocaleString('de-DE')} KM`, 130, 'gold'], [th, 'NÊN THAY DÂY', 140]]}>
+    <Shot t={t} id="l2" look="dark" wipe="left" push={20} drift={50} debris={2} titles={[[a + 0.04, `~${km.toLocaleString('de-DE')} KM`, 130, 'gold'], [th, 'NÊN THAY DÂY', 140]]}
+      over={<Card3D t={t} id="l2" n="dongho" x={520} y={820} px={560} yaw={key(t, [[a, 0.45], [CUT.l3, -0.3]], io)} light={key(t, [[a, 0.6], [CUT.l3, 2.5]], io)} />}>
       <Glow x={540} y={860} r={500} col="rgba(255,200,120,0.3)" />
-      <P n="dongho" w={560} x={540} y={820} shadow={0.7} sweep={sw(t, a + 0.3)} />
       {t > th ? <P n="cole" w={230} x={850} y={1060} z={60} shadow={0.5} rz={-20 + 15 * back((t - th) / 0.4)} op={clamp((t - th) / 0.2)} /> : null}
     </Shot>
   );

@@ -42,6 +42,7 @@ export type DepthCardProps = {
   relief?: number;         // depth of the relief, in units of object width
   light: number;           // key light angle, radians: sweeps the highlight across the shape
   spin?: number;           // object roll, radians
+  px?: number;             // object width on screen in px; sets the camera distance (overrides dist)
 };
 
 const Card: React.FC<Omit<DepthCardProps, 'width' | 'height'>> = ({name, size, yaw, pitch = 0.05, dist = 5.6, relief = 0.18, light, spin = 0}) => {
@@ -72,8 +73,8 @@ const Card: React.FC<Omit<DepthCardProps, 'width' | 'height'>> = ({name, size, y
   );
 };
 
-export const DepthCard: React.FC<DepthCardProps> = ({width, height, ...p}) => (
+export const DepthCard: React.FC<DepthCardProps> = ({width, height, px, ...p}) => (
   <ThreeCanvas width={width} height={height} camera={{fov: 30, near: 0.1, far: 50}} gl={{alpha: true, antialias: true}} style={{position: 'absolute', inset: 0}}>
-    <Card {...p} />
+    <Card {...p} dist={px ? (2 * height) / px / (2 * Math.tan((15 * Math.PI) / 180)) : p.dist} />
   </ThreeCanvas>
 );
