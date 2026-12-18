@@ -22,6 +22,15 @@
 - Code: `src/engine/timeline.ts` (phrase times, crank angle schedule, geometry), `state.ts` (what every part does at time t), `Parts.tsx` / `EngineScene.tsx` (3D), `Overlay.tsx` (subtitles, part labels, stroke bar, titles), `camera.ts` (camera path, safe zones).
 - `node tools/stills.mjs EngineTikTok <dir> 1.5,20,60 --guides` renders several check frames with one bundle.
 
+### Video 2.5D (TikTok dọc)
+
+Bộ công cụ dựng video 2.5D: ảnh cắt từ ChatGPT (nền #00FF00) đặt trong không gian 3D bằng CSS, tiêu đề lớn, chip, phụ đề karaoke khớp giọng đọc.
+
+- Quy trình: `.claude/skills/video-2-5d/SKILL.md`
+- Toolkit: `src/common/Fx25.tsx`, `Captions.tsx`, `voice.ts`
+- Công cụ: `tools/green_cut.py` (cắt ảnh nền xanh), `tools/syllable_align.py` (khớp phụ đề theo âm tiết, không cần Whisper), `tools/audio25_template.py` (nền âm thanh), `tools/stills_sheet.py`
+- Scene mẫu (không build, thiếu tài nguyên): `templates/video-2-5d/`
+
 ## Setup
 
 ```bash

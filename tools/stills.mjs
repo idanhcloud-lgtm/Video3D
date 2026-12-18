@@ -19,6 +19,6 @@ const composition = await selectComposition({serveUrl, id, inputProps: props, ..
 for (const sec of list.split(',').map(Number)) {
   const frame = Math.min(composition.durationInFrames - 1, Math.round(sec * composition.fps));
   const t0 = Date.now();
-  await renderStill({composition, serveUrl, frame, inputProps: props, output: path.join(outDir, `t${sec.toFixed(1).padStart(6, '0')}.png`), ...opts});
+  await renderStill({composition, serveUrl, frame, inputProps: props, output: path.join(outDir, `t${sec.toFixed(2).padStart(7, '0')}.png`), ...opts});
   console.log(`t=${sec}s frame ${frame}  ${Date.now() - t0} ms`);
 }
