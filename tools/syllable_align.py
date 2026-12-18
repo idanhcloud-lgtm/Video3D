@@ -56,6 +56,30 @@ def syllable_peaks(path, prominence=3.0, min_gap=0.09):
     return (peaks * hop + win / 2) / 16000
 
 
+def _vi_num(n):
+    """Syllables when a number is read aloud in Vietnamese (157 = mot tram nam muoi bay = 5)."""
+    if n < 10:
+        return 1
+    if n < 20:
+        return 1 if n == 10 else 2
+    if n < 100:
+        return 2 + (n % 10 > 0)
+    if n < 1000:
+        r = n % 100
+        return 2 + (0 if r == 0 else 2 if r < 10 else _vi_num(r))
+    if n < 1_000_000:
+        r = n % 1000
+        tail = 0 if r == 0 else (2 + (2 if r < 10 else _vi_num(r))) if r < 100 else _vi_num(r)
+        return _vi_num(n // 1000) + 1 + tail
+    return _vi_num(n // 1_000_000) + 1 + (_vi_num(n % 1_000_000) if n % 1_000_000 else 0)
+
+
+def syllables(word):
+    """Spoken syllables of one subtitle word: 1 for a Vietnamese word, more for a number written in digits."""
+    digits = re.sub(r'[.,]', '', re.sub(r'[^0-9.,]', '', word))
+    return _vi_num(int(digits)) if digits.isdigit() else 1
+
+
 def _spread(peaks, a, b, w):
     """w word starts inside [a, b]: the peaks found there, resampled to w if the count differs."""
     inside = [float(x) for x in peaks if a - 0.02 <= x <= b]
@@ -77,10 +101,11 @@ def align(audio, subs, out_json, speed=1.0, **peak_opts):
     dur = probe_duration(audio)
     gaps = pauses(audio)
     peaks = syllable_peaks(audio, **peak_opts)
-    words = [len(text.split()) for _, text in subs]
+    sylls = [[syllables(x) for x in text.split()] for _, text in subs]  # per word
+    words = [sum(ws) for ws in sylls]                                     # syllables per line
     total = sum(words)
     scale = len(peaks) / total
-    print(f'{len(peaks)} syllable peaks for {total} words ({100 * (len(peaks) - total) / total:+.1f} %)')
+    print(f'{len(peaks)} syllable peaks for {total} spoken syllables ({100 * (len(peaks) - total) / total:+.1f} %)')
     pk = lambda i: float(peaks[min(len(peaks) - 1, max(0, i))])
     # 1. line boundaries by dynamic programming: candidates are every pause and every gap between two peaks;
     #    a line costs (peaks inside - words)^2, plus NO_PAUSE if it ends without a pause (read on in one breath).
@@ -123,8 +148,10 @@ def align(audio, subs, out_json, speed=1.0, **peak_opts):
     # 2. words of each line from the peaks inside it
     out = []
     for i, ((pid, text), w) in enumerate(zip(subs, words)):
-        wt, found = _spread(peaks, starts[i], ends[i], w)
-        flag = '' if abs(found - w) <= max(1, w // 4) else f'   <-- {found} peaks / {w} words'
+        st_syl, found = _spread(peaks, starts[i], ends[i], w)
+        first = np.concatenate([[0], np.cumsum(sylls[i])[:-1]]).astype(int)  # first syllable of each word
+        wt = [st_syl[k] for k in first]
+        flag = '' if abs(found - w) <= max(1, w // 4) else f'   <-- {found} peaks / {w} syllables'
         st = max(starts[i], wt[0] - LEAD) if i else 0.0
         out.append({'id': pid, 'text': text, 'start': st, 'end': ends[i], 'words': [x - 0.05 for x in wt], 'flag': flag})
     for p in out:
