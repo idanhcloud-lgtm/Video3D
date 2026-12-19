@@ -95,13 +95,15 @@ def _spread(peaks, a, b, w):
     return [float(x) for x in pts], len(inside)
 
 
-def align(audio, subs, out_json, speed=1.0, **peak_opts):
-    """speed > 1: audio is the ORIGINAL voice, times are divided by speed (for a voice later sped up with atempo).
+def align(audio, subs, out_json, speed=1.0, spoken=None, **peak_opts):
+    """spoken: {word: syllables} for foreign words read as several syllables (Vario=3, Indonesia=5).
+    speed > 1: audio is the ORIGINAL voice, times are divided by speed (for a voice later sped up with atempo).
     Syllables are counted more reliably on the original speed."""
     dur = probe_duration(audio)
     gaps = pauses(audio)
     peaks = syllable_peaks(audio, **peak_opts)
-    sylls = [[syllables(x) for x in text.split()] for _, text in subs]  # per word
+    spoken = {k.lower(): v for k, v in (spoken or {}).items()}
+    sylls = [[spoken.get(re.sub(r'[^\w]', '', x).lower(), syllables(x)) for x in text.split()] for _, text in subs]  # per word
     words = [sum(ws) for ws in sylls]                                     # syllables per line
     total = sum(words)
     scale = len(peaks) / total
