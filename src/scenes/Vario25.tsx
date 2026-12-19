@@ -100,7 +100,7 @@ const focus = (n: string, fx: number, fy: number, W: number, X = 540, Y = 880): 
 const mix = (a: Pose, b: Pose, k: number): Pose => ({w: a.w + (b.w - a.w) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k});
 const HOME: Pose = {w: 980, x: 540, y: 880};
 // part positions on public/vario25/v150.png (fractions of the sprite)
-const V150 = {head: [0.82, 0.37], tail: [0.1, 0.31], rear: [0.135, 0.79], front: [0.86, 0.79], shock: [0.17, 0.55], engine: [0.34, 0.75]} as const;
+const V150 = {head: [0.82, 0.32], tail: [0.1, 0.26], rear: [0.135, 0.775], front: [0.86, 0.775], shock: [0.17, 0.52], engine: [0.34, 0.73]} as const;
 
 type T = [number, string, number?, Tone?];
 const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: number; wipe?: 'circle' | 'left' | 'up' | 'fade'; push?: number; cx?: number; drift?: number; debris?: number; over?: React.ReactNode; children?: React.ReactNode}> = ({t, id, look, titles, floorY = 1200, wipe = 'fade', push = 45, cx = 0, drift = 0, debris = 0, over, children}) => {
@@ -123,14 +123,14 @@ const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: numbe
   );
 };
 
-// 1: the manual-bike crowd
+// 1: the manual-bike crowd: a fully modded Exciter 150
 const Hook: F = ({t}) => {
   const v = w('hook', 5) - 0.05, cs = w('hook', 8) - 0.05;
   return (
     <Shot t={t} id="hook" look="dark" push={60} drift={50} debris={2} titles={[[0, 'VÌ SAO DÂN CHƠI', 125], [v, 'CHỈ MÊ XE SỐ', 140, 'orange']]}>
       <Glow x={540} y={880} r={540} col="rgba(255,120,80,0.35)" />
       <Contact x={540} y={1150} w={760} />
-      <PC n="xeso" w={860} x={540 - 300 * (1 - out(t / 0.5))} y={880} shadow={0.7} rim={0.6} sweep={sw(t, 0.25)} op={clamp(t / 0.25)} />
+      <P n="exciter" w={960} x={540 - 300 * (1 - out(t / 0.5))} y={880} shadow={0.7} rim={0.6} sweep={sw(t, 0.25)} op={clamp(t / 0.25)} />
       {t > cs ? <PC n="canso" w={330 * clamp(back((t - cs) / 0.4), 0, 1.2)} x={850} y={1110} z={80} rz={-10} shadow={0.5} /> : null}
     </Shot>
   );
