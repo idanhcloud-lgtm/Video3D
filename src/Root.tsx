@@ -4,6 +4,7 @@ import {ENGINE_DURATION, EngineTikTok} from './scenes/EngineTikTok';
 import {FRAME} from './engine/camera';
 import {WAREHOUSE_DURATION, Warehouse3D} from './scenes/Warehouse3D';
 import {CUROA25_DURATION, Curoa25} from './scenes/Curoa25';
+import {VARIO25_DURATION, Vario25} from './scenes/Vario25';
 import {TT} from './common/Captions';
 import {DEPTH_TEST_DURATION, DepthTest} from './scenes/DepthTest';
 import {VIDEO} from './theme';
@@ -43,6 +44,15 @@ export const RemotionRoot: React.FC = () => {
         component={Curoa25}
         defaultProps={{guides: false}}
         durationInFrames={CUROA25_DURATION}
+        fps={TT.fps}
+        width={TT.width}
+        height={TT.height}
+      />
+      <Composition
+        id="Vario25"
+        component={Vario25}
+        defaultProps={{guides: false}}
+        durationInFrames={VARIO25_DURATION}
         fps={TT.fps}
         width={TT.width}
         height={TT.height}
