@@ -195,7 +195,7 @@ const T1c: F = ({t}) => {
 const T1d: F = ({t}) => {
   const a = CUT.t1d, g = w('t1d', 2) - 0.05, c = w('t1d', 7) - 0.05;
   return (
-    <Shot t={t} id="t1d" look="dark" wipe="left" push={50} drift={50} debris={2} titles={[[a + 0.04, 'HÀNG HIẾM', 150], [g, 'GIÁ CHÁT', 150, 'orange'], [c, 'CÓ CHẤT CHƠI', 135, 'gold']]}>
+    <Shot t={t} id="t1d" look="dark" wipe="left" push={50} drift={50} titles={[[a + 0.04, 'HÀNG HIẾM', 150], [g, 'GIÁ CHÁT', 150, 'orange'], [c, 'CÓ CHẤT CHƠI', 135, 'gold']]}>
       <Glow x={540} y={820} r={560} col="rgba(255,230,190,0.4)" />
       <Contact x={540} y={1160} w={800} />
       <P n="v150cu" w={980} x={540} y={900} shadow={0.7} rim={0.9} sweep={sw(t, a + 0.3, 1.1)} />
@@ -402,7 +402,7 @@ const Vote: F = ({t}) => {
       <Svg z={80}>
         <g fontFamily={fontFamily} fontWeight={800} textAnchor="middle">
           {t > n150 ? <g transform={`translate(830 700) scale(${clamp(k1, 0, 1.3)})`}><rect x={-160} y={-58} width={320} height={104} rx={52} fill={BLUE} stroke="#fff" strokeWidth={6} /><text y={16} fontSize={50} fill="#fff">150 NHẬP</text></g> : null}
-          {t > n160 ? <g transform={`translate(290 1090) scale(${clamp(k2, 0, 1.3)})`}><rect x={-215} y={-58} width={430} height={104} rx={52} fill={RED} stroke="#fff" strokeWidth={6} /><text y={16} fontSize={50} fill="#fff">160 CHÍNH HÃNG</text></g> : null}
+          {t > n160 ? <g transform={`translate(345 1090) scale(${clamp(k2, 0, 1.3)})`}><rect x={-245} y={-58} width={490} height={104} rx={52} fill={RED} stroke="#fff" strokeWidth={6} /><text y={16} fontSize={50} fill="#fff">160 CHÍNH HÃNG</text></g> : null}
           {t > v2 ? (
             <g transform={`translate(860 1250) scale(${clamp(kb, 0, 1.2)})`}>
               <path d="M-90 -60 H90 A30 30 0 0 1 120 -30 V40 A30 30 0 0 1 90 70 H-10 L-60 115 L-50 70 H-90 A30 30 0 0 1 -120 40 V-30 A30 30 0 0 1 -90 -60 Z" fill="#fff" />
