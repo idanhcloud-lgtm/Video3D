@@ -169,6 +169,17 @@ for k in (4, 6, 8):
     put(W('end', k), pop(), 0.11, 'pop')
 put(W('end2', 11), shine(), 0.14, 'shine')
 put(A('vote2'), pop(), 0.13, 'pop')
+put(W('hook2', 4) + 0.06, thud(), 0.3, 'thud')          # KHAI TỬ stamp lands
+for i in range(8):
+    put(W('hook2', 6) + 0.15 + i * 0.07, tick(), 0.06, 'tick')   # calendar rolling
+for i in range(3):
+    put(W('hook2', 12) + 0.1 + i * 0.2, pop(), 0.1, 'pop')        # phone posts
+for i in range(6):
+    put(A('s1b') + 0.03 + i * 0.14, knock(), 0.13, 'knock')        # windows bang open
+for i in range(5):
+    put(W('end2', 1) + 0.05 + i * 0.3, tick(), 0.1, 'tick')       # polaroids land
+for i in range(6):
+    put(A('vote') + 0.38 + i * 0.5, pop(), 0.08, 'pop')           # comments
 
 full = sum(STEMS.values())
 peak = np.abs(full).max()

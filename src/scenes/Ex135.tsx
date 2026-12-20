@@ -1,4 +1,4 @@
-import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {SafeGuides, Subtitle, TT} from '../common/Captions';
 import {Bg, Contact, Debris, Pill, Sprite, Stage, Title, back, clamp, io, key, lin, out, type DebrisItem, type Look, type SpriteProps, type Tone} from '../common/Fx25';
 import common from '../data/common25Sprites.json';
@@ -77,7 +77,7 @@ const mix = (a: Pose, b: Pose, k: number): Pose => ({w: a.w + (b.w - a.w) * k, x
 const HOME: Pose = {w: 980, x: 540, y: 880};
 
 type T = [number, string, number?, Tone?];
-const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: number; wipe?: 'circle' | 'left' | 'up' | 'fade'; push?: number; cx?: number; drift?: number; debris?: number; over?: React.ReactNode; children?: React.ReactNode}> = ({t, id, look, titles, floorY = 1200, wipe = 'fade', push = 45, cx = 0, drift = 0, debris = 0, over, children}) => {
+const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: number; wipe?: 'circle' | 'left' | 'up' | 'fade'; push?: number; cx?: number; drift?: number; debris?: number; over?: React.ReactNode; photo?: React.ReactNode; children?: React.ReactNode}> = ({t, id, look, titles, floorY = 1200, wipe = 'fade', push = 45, cx = 0, drift = 0, debris = 0, over, photo, children}) => {
   const a = CUT[id], b = endOf(id), k = (t - a) / 0.32, first = id === 'hook';
   const clip = wipe === 'circle' ? `circle(${out(k) * 1450}px at 540px 880px)` : wipe === 'left' ? `inset(0 0 0 ${(1 - io(k)) * 100}%)` : wipe === 'up' ? `inset(${(1 - io(k)) * 100}% 0 0 0)` : undefined;
   const op = (first ? 1 : clamp((t - a) / 0.16)) * (1 - clamp((t - b) / 0.14));
@@ -85,6 +85,7 @@ const Shot: React.FC<{t: number; id: Id; look: Look; titles: T[]; floorY?: numbe
   return (
     <AbsoluteFill>
       <Bg look={look} t={t} floorY={floorY} clip={first ? undefined : clip} op={wipe === 'fade' && !first ? clamp((t - a) / 0.2) : 1} />
+      {photo ? <div style={{position: 'absolute', inset: 0, clipPath: first ? undefined : clip, opacity: (wipe === 'fade' && !first ? clamp((t - a) / 0.2) : 1) * (1 - clamp((t - b) / 0.14))}}>{photo}</div> : null}
       {titles.map(([t0, s, size = 130, tone], i) => (
         <Title key={`${i}${s}`} t={t} t0={t0} t1={(i + 1 < titles.length ? titles[i + 1][0] - 0.03 : b + 0.04)} text={s} top={270 - (size - 110) * 0.28} size={size} tone={tone ?? (look === 'white' ? 'ink' : 'silver')} />
       ))}
@@ -137,6 +138,76 @@ const Tacho: React.FC<{t: number; x: number; y: number; w: number; rpm: number; 
   );
 };
 
+// full-bleed photo backdrop (public/ex135/hem.jpg is 1280x1920) with a slow push/pan and top/bottom shade for text
+const Photo: React.FC<{t: number; a: number; b: number; src?: string; dim?: number; blur?: number; push?: number; x0?: number; x1?: number}> = ({t, a, b, src = 'ex135/hem.jpg', dim = 0.3, blur = 0, push = 0.08, x0 = -100, x1 = -140}) => {
+  const k = clamp((t - a) / Math.max(0.5, b - a));
+  return (
+    <div style={{position: 'absolute', inset: 0, overflow: 'hidden'}}>
+      <Img src={staticFile(src)} style={{position: 'absolute', left: x0 + (x1 - x0) * k, top: 0, width: 1280, height: 1920, transform: `scale(${1.02 + push * k})`, transformOrigin: '50% 45%', filter: `brightness(${1 - dim}) blur(${blur}px)`}} />
+      <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,8,14,0.6) 0%, rgba(5,8,14,0) 28%, rgba(5,8,14,0) 58%, rgba(5,8,14,0.8) 100%)'}} />
+    </div>
+  );
+};
+// rubber stamp that slams down at t0
+const Stamp: React.FC<{t: number; t0: number; x: number; y: number; text: string; sub?: string; rot?: number; op?: number}> = ({t, t0, x, y, text, sub, rot = -12, op = 1}) => {
+  if (t < t0) return null;
+  const k = clamp((t - t0) / 0.14), s = 2.4 - 1.4 * out(k);
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`} opacity={op * clamp(k * 3)} fontFamily={fontFamily} fontWeight={900} textAnchor="middle">
+      <rect x={-330} y={-110} width={660} height={sub ? 230 : 170} rx={22} fill="rgba(216,54,42,0.08)" stroke={RED} strokeWidth={14} />
+      <text y={sub ? 10 : 30} fontSize={112} fill={RED} letterSpacing={4}>{text}</text>
+      {sub ? <text y={92} fontSize={58} fill={RED}>{sub}</text> : null}
+    </g>
+  );
+};
+// expanding sound waves rolling across the frame from (x, y)
+const Waves: React.FC<{t: number; t0: number; x: number; y: number; n?: number; period?: number; max?: number; col?: string}> = ({t, t0, x, y, n = 5, period = 1.1, max = 1500, col = '#ffd45e'}) => (
+  <g fill="none" stroke={col}>
+    {Array.from({length: n}, (_, i) => {
+      const d = t - t0 - (i * period) / n;
+      if (d < 0) return null;
+      const k = (d % period) / period;
+      return <circle key={i} cx={x} cy={y} r={80 + max * k} strokeWidth={18 * (1 - k) + 2} opacity={0.85 * (1 - k)} />;
+    })}
+  </g>
+);
+// smoke puff (grey blobs) from (x, y) starting at t0
+const Puff: React.FC<{t: number; t0: number; x: number; y: number; s?: number}> = ({t, t0, x, y, s = 1}) => {
+  const d = t - t0;
+  if (d < 0 || d > 1.4) return null;
+  return (
+    <g>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const k = clamp((d - i * 0.05) / 1.1);
+        return <circle key={i} cx={x - (40 + 150 * k) * s - i * 30 * s} cy={y - (20 + 90 * k) * s + (i % 2) * 30 * s} r={(30 + 70 * out(k)) * s} fill="rgba(190,195,205,0.55)" opacity={1 - k} />;
+      })}
+    </g>
+  );
+};
+const Drop: React.FC<{x: number; y: number; s?: number; op?: number}> = ({x, y, s = 1, op = 1}) => (
+  <path d={`M${x} ${y - 34 * s} C${x + 22 * s} ${y - 4 * s} ${x + 22 * s} ${y + 22 * s} ${x} ${y + 22 * s} C${x - 22 * s} ${y + 22 * s} ${x - 22 * s} ${y - 4 * s} ${x} ${y - 34 * s} Z`} fill="#7fd0ff" stroke="#fff" strokeWidth={4} opacity={op} />
+);
+// a polaroid in the 3D stage: photo backdrop + one sprite
+const Polaroid: React.FC<{x: number; y: number; w: number; rot: number; z?: number; op?: number; s?: number; bg?: string; photo?: string; px?: number; n: string; nw: number; nx?: number; ny?: number; caption?: string; date?: string; filter?: string}> = ({x, y, w, rot, z = 0, op = 1, s = 1, bg = 'linear-gradient(180deg,#e9c48a,#b77a45)', photo, px = 0.5, n, nw, nx = 0.5, ny = 0.6, caption, date, filter = 'sepia(0.25) saturate(1.1)'}) => {
+  if (op <= 0.005) return null;
+  const pw = w * 0.88, ph = w * 0.88, sh = (nw * S[n][1]) / S[n][0];
+  return (
+    <div style={{position: 'absolute', left: x - w / 2, top: y - w * 0.58, width: w, height: w * 1.16, background: '#f5f0e4', borderRadius: 6, opacity: op, transform: `translateZ(${z}px) rotate(${rot}deg) scale(${s})`, boxShadow: '0 24px 40px rgba(0,0,0,0.45)'}}>
+      <div style={{position: 'absolute', left: w * 0.06, top: w * 0.06, width: pw, height: ph, overflow: 'hidden', background: bg, filter}}>
+        {photo ? <Img src={staticFile(photo)} style={{position: 'absolute', width: pw * 1.3, left: -pw * 0.3 * px, top: -pw * 0.35}} /> : null}
+        <Img src={staticFile(`ex135/${n}.png`)} style={{position: 'absolute', width: nw, height: sh, left: pw * nx - nw / 2, top: ph * ny - sh / 2, filter: 'drop-shadow(0 10px 10px rgba(0,0,0,0.4))'}} />
+        {date ? <div style={{position: 'absolute', right: pw * 0.05, bottom: pw * 0.04, fontFamily: 'monospace', fontWeight: 700, fontSize: w * 0.055, color: '#ff8a2a', textShadow: '0 0 6px rgba(255,120,30,0.8)'}}>{date}</div> : null}
+      </div>
+      {caption ? <div style={{position: 'absolute', left: 0, right: 0, top: w * 0.97, textAlign: 'center', fontFamily, fontWeight: 800, fontSize: w * 0.075, color: '#2a2f37'}}>{caption}</div> : null}
+    </div>
+  );
+};
+// rider sprites lai1 / lai2 share width and left edge: place by the ground line B
+const Rider: React.FC<{pose: 1 | 2; x: number; B: number; w: number; z?: number; rz?: number; filter?: string; blur?: number; shadow?: number}> = ({pose, x, B, w: W, ...r}) => {
+  const n = pose === 1 ? 'lai1' : 'lai2', h = (W * S[n][1]) / S[n][0];
+  return <P n={n} w={W} x={x} y={B - h / 2} origin="50% 100%" {...r} />;
+};
+
 // 1: guess the bike from its silhouette
 const Hook: F = ({t}) => {
   const n = w('hook', 9) - 0.05, q = back(t / 0.5);
@@ -148,14 +219,48 @@ const Hook: F = ({t}) => {
     </Shot>
   );
 };
-// 2: the reveal -- killed off at the end of 2014, still hunted 12 years later
+// 2: the reveal, then KHAI TỬ stamped on it, the calendar rolls 2014 -> 2026, a phone fills with "cần mua" posts
+const POSTS = [['CẦN MUA EX 135 ZIN', 'Giá cao, xe nào cũng xem'], ['SĂN EX 135 ĐỜI 2011', 'Ưu tiên xe chưa bổ máy'], ['AI BÁN EX 135 KHÔNG?', 'Inbox ngay, lấy liền']];
 const Hook2: F = ({t}) => {
-  const a = CUT.hook2, y12 = w('hook2', 6) - 0.05, h = w('hook2', 12) - 0.05, k = clamp((t - a) / 0.6);
+  const a = CUT.hook2, st = w('hook2', 4) - 0.2, y12 = w('hook2', 6) - 0.05, h = w('hook2', 12) - 0.15, k = clamp((t - a) / 0.6);
+  const cal = out((t - y12) / 0.3) * (1 - out((t - h) / 0.3)), year = 2014 + Math.round(12 * io(clamp((t - y12 - 0.15) / Math.max(0.3, h - y12 - 0.45))));
+  const ph = out((t - h) / 0.35), back_ = out((t - y12) / 0.4);
   return (
-    <Shot t={t} id="hook2" look="dark" wipe="fade" push={40} drift={40} titles={[[a + 0.04, 'KHAI TỬ CUỐI 2014', 115], [y12, '12 NĂM SAU', 160, 'gold'], [h, 'VẪN BỊ SĂN', 160, 'orange']]}>
+    <Shot t={t} id="hook2" look="dark" wipe="fade" push={40} cx={shake(t, st + 0.12, 18)} titles={[[a + 0.04, 'KHAI TỬ CUỐI 2014', 115], [y12, '12 NĂM SAU', 160, 'gold'], [h, 'VẪN BỊ SĂN', 160, 'orange']]}>
       <Glow x={540} y={860} r={580} col="rgba(110,160,255,0.45)" op={k} />
-      <Contact x={540} y={1160} w={820} op={k} />
-      <P n="ex135" w={980} x={540} y={900} shadow={0.7 * k} rim={0.8 * k} filter={`brightness(${0.02 + 0.98 * io(k)})`} sweep={sw(t, a + 0.2, 0.7)} />
+      <Contact x={540} y={1160} w={820} op={k * (1 - back_)} />
+      <P n="ex135" w={980} x={540} y={900 - 120 * back_} z={-420 * back_} op={1 - 0.55 * back_} shadow={0.7 * k} rim={0.8 * k} filter={`brightness(${(0.02 + 0.98 * io(k)) * (1 - 0.4 * back_)}) grayscale(${0.8 * clamp((t - st - 0.12) / 0.3) * (1 - back_)})`} sweep={sw(t, a + 0.2, 0.7)} />
+      <Svg z={120} op={1 - clamp((t - y12) / 0.2)}><Stamp t={t} t0={st + 0.12} x={540} y={900} text="KHAI TỬ" sub="12 / 2014" /></Svg>
+      <Svg z={100} op={cal}>
+        <g transform={`translate(540 ${880 + 300 * (1 - cal)}) rotate(-3)`} fontFamily={fontFamily} fontWeight={900} textAnchor="middle" style={{filter: 'drop-shadow(0 24px 30px rgba(0,0,0,0.5))'}}>
+          <rect x={-280} y={-300} width={560} height={600} rx={30} fill="#fbfaf6" />
+          <path d="M-280 -270 A30 30 0 0 1 -250 -300 H250 A30 30 0 0 1 280 -270 V-150 H-280 Z" fill={RED} />
+          <text y={-195} fontSize={64} fill="#fff" letterSpacing={6}>NĂM</text>
+          {[-160, -60, 60, 160].map((x) => <rect key={x} x={x - 12} y={-330} width={24} height={70} rx={12} fill="#9aa4b1" />)}
+          <text y={110} fontSize={210} fill={year >= 2026 ? RED : '#14181f'}>{year}</text>
+          <rect x={-200} y={180} width={400} height={6} fill="#e1e6ec" />
+        </g>
+      </Svg>
+      <Svg z={140} op={ph}>
+        <g transform={`translate(540 ${900 + 900 * (1 - ph)})`} fontFamily={fontFamily} style={{filter: 'drop-shadow(0 30px 40px rgba(0,0,0,0.6))'}}>
+          <rect x={-270} y={-400} width={540} height={800} rx={56} fill="#111418" stroke="#3a414c" strokeWidth={6} />
+          <rect x={-240} y={-360} width={480} height={720} rx={30} fill="#f2f4f7" />
+          <rect x={-240} y={-360} width={480} height={90} rx={30} fill={BLUE} /><rect x={-240} y={-300} width={480} height={30} fill={BLUE} />
+          <text x={0} y={-302} textAnchor="middle" fontWeight={900} fontSize={38} fill="#fff">CHỢ XE CŨ</text>
+          {POSTS.map(([h1, h2], i) => {
+            const pk = back(clamp((t - h - 0.25 - i * 0.2) / 0.3, 0, 1));
+            return pk <= 0.01 ? null : (
+              <g key={i} transform={`translate(0 ${-200 + i * 190}) scale(${clamp(pk, 0, 1.1)})`}>
+                <rect x={-220} y={-80} width={440} height={170} rx={20} fill="#fff" stroke="#dfe3e8" strokeWidth={3} />
+                <image href={staticFile('ex135/ex135_s.png')} x={-212} y={-50} width={150} height={88} />
+                <text x={-52} y={-14} fontWeight={900} fontSize={22} fill="#14181f">{h1}</text>
+                <text x={-52} y={24} fontWeight={600} fontSize={18} fill="#5b6573">{h2}</text>
+                <rect x={-50} y={50} width={120} height={28} rx={14} fill={RED} /><text x={10} y={72} textAnchor="middle" fontWeight={800} fontSize={20} fill="#fff">CẦN MUA</text>
+              </g>
+            );
+          })}
+        </g>
+      </Svg>
     </Shot>
   );
 };
@@ -171,37 +276,50 @@ const Loop: F = ({t}) => {
     </Shot>
   );
 };
-// 4: 2011 -- the answer: Exciter 135
+// 4: 2011 -- a rider on the 135 rolls into a quiet alley at night
 const S1: F = ({t}) => {
-  const a = CUT.s1, nm = w('s1', 5) - 0.05;
+  const a = CUT.s1, nm = w('s1', 5) - 0.05, e = endOf('s1');
+  const W = 860, B = 1190, x = key(t, [[a, -700], [nm + 0.2, 560]], out) + 6 * Math.sin(t * 9), mv = clamp(1 - (t - nm) / 0.4);
+  const h = (W * S.lai1[1]) / S.lai1[0], px = x - W / 2 + 0.12 * W, py = B - h + 0.83 * h;
   return (
-    <Shot t={t} id="s1" look="blue" wipe="circle" push={40} drift={50} titles={[[a + 0.04, 'NĂM 2011', 160, 'gold'], [nm, 'EXCITER 135', 160]]}
-      over={<Pill t={t} t0={nm + 0.1} t1={endOf('s1')} x={540} y={1250} text="ĐÁP ÁN · ĐOÁN ĐÚNG KHÔNG?" bg={GREEN} size={40} />}>
-      <Glow x={540} y={880} r={580} col="rgba(140,190,255,0.45)" />
-      <Contact x={540} y={1160} w={820} />
-      <P n="ex135" w={980} x={540} y={900} shadow={0.7} rim={0.8} sweep={sw(t, nm)} />
+    <Shot t={t} id="s1" look="dark" wipe="circle" push={30} titles={[[a + 0.04, 'NĂM 2011', 160, 'gold'], [nm, 'EXCITER 135', 160]]}
+      photo={<Photo t={t} a={a} b={e} dim={0.25} />}
+      over={<Pill t={t} t0={nm + 0.25} t1={e} x={540} y={1265} text="ĐÁP ÁN · ĐOÁN ĐÚNG KHÔNG?" bg={GREEN} size={40} />}>
+      <Glow x={x + W * 0.42} y={B - h * 0.62} r={260} col="rgba(255,240,190,0.55)" />
+      <Contact x={x} y={B - 10} w={W * 0.85} />
+      <Rider pose={1} x={x} B={B} w={W} blur={2.5 * mv} shadow={0.5} />
+      <Svg z={60}><Rings t={t} t0={a + 0.2} x={px} y={py} n={3} /></Svg>
     </Shot>
   );
 };
-// 5: the whole neighbourhood hears it -- sound rings from the pipe
+// 5: the whole neighbourhood hears it -- the wave hits the street and every window pops open
+const WIN: {n: string; x: number; y: number; r: number}[] = [
+  {n: 'w_ba', x: 200, y: 640, r: -3}, {n: 'w_chu', x: 880, y: 1010, r: 2}, {n: 'w_be', x: 545, y: 610, r: 2},
+  {n: 'w_co', x: 200, y: 1030, r: 3}, {n: 'w_ong', x: 885, y: 620, r: -2}, {n: 'w_cho', x: 545, y: 1000, r: -2},
+];
 const S1b: F = ({t}) => {
-  const a = CUT.s1b, W = 1500, x = 540 + (0.5 - EX.pipe[0]) * W - 380, y = 880 + (0.5 - EX.pipe[1]) * W * (S.ex135[1] / S.ex135[0]);
+  const a = CUT.s1b, e = endOf('s1b');
+  const hits = WIN.map((_, i) => a + 0.05 + i * 0.14);
+  const cx = hits.reduce((m, h) => m + shake(t, h, 7), 0) + shake(t, a, 16);
   return (
-    <Shot t={t} id="s1b" look="dark" wipe="up" push={30} cx={shake(t, a + 0.1, 8)} titles={[[a + 0.04, 'CẢ XÓM NGHE TIẾNG', 115, 'gold']]}>
-      <Glow x={300} y={880} r={520} col="rgba(255,170,80,0.35)" />
-      <P n="ex135" w={W} x={x + 380} y={y} shadow={0.6} rim={0.6} />
-      <Svg z={80}><Rings t={t} t0={a} x={150} y={880} /></Svg>
+    <Shot t={t} id="s1b" look="dark" wipe="fade" push={20} cx={cx} titles={[[a + 0.04, 'CẢ XÓM NGHE TIẾNG', 115, 'gold']]}
+      photo={<Photo t={t} a={a - 3} b={e} dim={0.6} blur={5} />}>
+      <Svg z={-40}><Waves t={t} t0={a - 0.1} x={-120} y={900} n={5} period={0.9} max={1500} /></Svg>
+      {WIN.map((wd, i) => {
+        const k = back(clamp((t - hits[i]) / 0.28, 0, 1));
+        return t < hits[i] ? null : <P key={wd.n} n={wd.n} w={wd.n === 'w_cho' ? 370 : 330} x={wd.x} y={wd.y} z={i * 6} rz={wd.r + 6 * Math.exp(-(t - hits[i]) * 8) * Math.sin((t - hits[i]) * 40)} shadow={0.5} op={clamp(k * 2)} origin="50% 100%" ry={-60 * (1 - clamp(k, 0, 1))} />;
+      })}
     </Shot>
   );
 };
-// 6: the big brother had no clutch lever
+// 6: the big brother had no clutch lever -- an old faded photo
 const Anh: F = ({t}) => {
-  const a = CUT.anh, c = w('anh', 8) - 0.05;
+  const a = CUT.anh, c = w('anh', 8) - 0.05, k = out((t - a) / 0.5), dy = -260 * (1 - k), rot = -4 + 8 * (1 - k);
   return (
-    <Shot t={t} id="anh" look="white" wipe="left" floorY={1170} push={25} titles={[[a + 0.04, 'ĐÀN ANH ĐỜI ĐẦU', 125, 'ink']]}
-      over={<Pill t={t} t0={c} t1={endOf('anh')} x={540} y={1250} text="CÔN TỰ ĐỘNG · KHÔNG TAY CÔN" bg="#5b6573" size={42} />}>
-      <Contact x={540} y={1150} w={800} />
-      <P n="ex_cu" w={960} x={540} y={890} shadow={0.6} sweep={sw(t, a + 0.2)} />
+    <Shot t={t} id="anh" look="dark" wipe="left" push={25} titles={[[a + 0.04, 'ĐÀN ANH ĐỜI ĐẦU', 125, 'silver']]}
+      over={<Pill t={t} t0={c} t1={endOf('anh')} x={540} y={1265} text="CÔN TỰ ĐỘNG · KHÔNG TAY CÔN" bg="#5b6573" size={42} />}>
+      <Glow x={540} y={880} r={600} col="rgba(240,190,120,0.35)" />
+      <Polaroid x={540} y={870 + dy} w={820} rot={rot} n="ex_cu" nw={700} ny={0.58} bg="linear-gradient(180deg,#d8d2c2,#a99f8a)" filter="sepia(0.6) contrast(0.95) brightness(1.02)" caption="Exciter đời đầu" date="'06 05 12" />
     </Shot>
   );
 };
@@ -223,28 +341,62 @@ const Spec: F = ({t}) => {
     </Shot>
   );
 };
-// 8: the liquid-cooled 135 engine in 3D; "vặn ga là bốc" kicks
+// 8: the liquid-cooled engine in 3D; a thermometer that never climbs; then a hand twists the throttle and it kicks
 const Spec2: F = ({t}) => {
   const a = CUT.spec2, lm = w('spec2', 4) - 0.05, s3 = at('spec3') - 0.05, boc = w('spec3', 5) - 0.05, e = endOf('spec2');
+  const th = clamp((t - s3) / 0.25) * (1 - clamp((t - boc) / 0.1)), lvl = 0.32 + 0.02 * Math.sin(t * 7);
+  const g = clamp((t - boc) / 0.1), tw = out((t - boc - 0.12) / 0.25);
   return (
-    <Shot t={t} id="spec2" look="dark" wipe="circle" push={35} drift={40} cx={shake(t, boc, 16)}
+    <Shot t={t} id="spec2" look="dark" wipe="circle" push={35} drift={30} cx={shake(t, boc + 0.15, 22)}
       titles={[[a + 0.04, 'MÁY 135 PHÂN KHỐI', 105], [lm, 'LÀM MÁT DUNG DỊCH', 105, 'gold'], [s3, 'CẢ NGÀY VẪN MÁT', 120], [boc, 'VẶN GA LÀ BỐC', 130, 'orange']]}
-      over={<Card3D t={t} t0={a + 0.05} t1={e} n="may" x={540} y={880} px={700} yaw={key(t, [[a, -0.5], [boc, 0.1], [e, 0.4]], io)} light={key(t, [[a, 2.6], [e, 0.7]], io)} spin={t > boc ? 0.05 * Math.sin((t - boc) * 40) * Math.exp(-(t - boc) * 4) : 0} />}>
-      <Glow x={540} y={880} r={560} col={t < boc ? 'rgba(120,200,255,0.4)' : 'rgba(255,140,70,0.45)'} />
+      over={<Card3D t={t} t0={a + 0.05} t1={boc} n="may" x={540} y={880} px={700} yaw={key(t, [[a, -0.5], [boc, 0.2]], io)} light={key(t, [[a, 2.6], [boc, 0.9]], io)} />}>
+      <Glow x={540} y={880} r={600} col={t < boc ? 'rgba(120,200,255,0.4)' : 'rgba(255,120,50,0.6)'} />
+      <Svg z={160} op={th}>
+        <g transform="translate(930 860)" style={{filter: 'drop-shadow(0 10px 16px rgba(0,0,0,0.5))'}}>
+          <rect x={-34} y={-260} width={68} height={420} rx={34} fill="#e9eef4" stroke="#fff" strokeWidth={6} />
+          <rect x={-16} y={-240 + 380 * (1 - lvl)} width={32} height={380 * lvl} rx={16} fill="#2fa8ff" />
+          <circle cy={190} r={62} fill="#2fa8ff" stroke="#fff" strokeWidth={8} />
+          {[0, 1, 2, 3].map((i) => <rect key={i} x={40} y={-220 + i * 95} width={30} height={6} fill="#cfd6df" />)}
+        </g>
+        <g transform="translate(150 860)" style={{filter: 'drop-shadow(0 10px 16px rgba(0,0,0,0.5))'}}>
+          <circle r={95} fill="#fbfaf6" stroke={GOLD} strokeWidth={10} />
+          <line x1={0} y1={0} x2={0} y2={-62} stroke="#14181f" strokeWidth={10} strokeLinecap="round" transform={`rotate(${(t - s3) * 720})`} />
+          <line x1={0} y1={0} x2={0} y2={-42} stroke={RED} strokeWidth={12} strokeLinecap="round" transform={`rotate(${(t - s3) * 60})`} />
+          <circle r={10} fill="#14181f" />
+        </g>
+      </Svg>
+      {t > boc ? <P n="tayga" w={1500 * (1 + 0.05 * tw)} x={620} y={900} z={20} op={g} rx={-4 * tw} rz={-3 * tw} shadow={0.6} /> : null}
+      <Svg z={200} op={tw}>
+        {Array.from({length: 22}, (_, i) => {
+          const an = (i / 22) * Math.PI * 2, r0 = 380 + ((i * 97) % 120) + 300 * ((t * 3 + i * 0.13) % 1);
+          return <line key={i} x1={540 + Math.cos(an) * r0} y1={880 + Math.sin(an) * r0} x2={540 + Math.cos(an) * (r0 + 220)} y2={880 + Math.sin(an) * (r0 + 220)} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.55} />;
+        })}
+      </Svg>
     </Shot>
   );
 };
-// 9: about 40 million, the same as a scooter
+// 9: about 40 million: the 135 and a scooter on a balance -- it levels out
 const Price: F = ({t}) => {
   const a = CUT.price, p = w('price', 2) - 0.05, ng = w('price', 4) - 0.05, n = Math.round(40 * io((t - a) / Math.max(0.3, p - a + 0.3)));
-  const k = out((t - ng) / 0.45);
+  const drop = out((t - ng) / 0.3);
+  const th = t < ng + 0.3 ? 11 * out((t - a) / 0.5) : 11 * Math.exp(-(t - ng - 0.3) * 3.5) * Math.cos((t - ng - 0.3) * 10);
+  const r = (th * Math.PI) / 180, PX = 540, PY = 620, L = 330, HL = 260;
+  const lx = PX - L * Math.cos(r), ly = PY + L * Math.sin(r), rx = PX + L * Math.cos(r), ry = PY - L * Math.sin(r);
+  const pan = (x: number, y: number) => (
+    <g><line x1={x} y1={y} x2={x - 150} y2={y + HL} stroke="#8a93a0" strokeWidth={5} /><line x1={x} y1={y} x2={x + 150} y2={y + HL} stroke="#8a93a0" strokeWidth={5} />
+      <path d={`M${x - 190} ${y + HL} H${x + 190} L${x + 150} ${y + HL + 34} H${x - 150} Z`} fill={GOLD} stroke="#a77d1d" strokeWidth={4} /></g>
+  );
   return (
     <Shot t={t} id="price" look="white" wipe="left" floorY={1290} push={15} titles={[[a + 0.04, `~${n} TRIỆU`, 170, 'ink'], [ng, 'NGANG 1 CON XE GA', 115, 'orange']]}>
-      <P n="ex135" w={760} x={540 - 170 * k} y={780 - 60 * k} shadow={0.5} />
-      {t > ng ? <PC n="xega" w={600} x={700} y={1110 + 400 * (1 - k)} shadow={0.5} op={k} /> : null}
-      <Svg z={90} op={k}>
-        <g transform="translate(280 1110)"><circle r={78} fill={GOLD} stroke="#fff" strokeWidth={8} /><text y={36} textAnchor="middle" fontFamily={fontFamily} fontWeight={900} fontSize={110} fill="#fff">≈</text></g>
+      <Svg z={0}>
+        <path d="M470 1200 H610 L575 1150 H505 Z" fill="#3a414c" />
+        <rect x={528} y={PY} width={24} height={540} fill="#4a525e" />
+        {pan(lx, ly)}{pan(rx, ry)}
+        <line x1={lx} y1={ly} x2={rx} y2={ry} stroke="#3a414c" strokeWidth={22} strokeLinecap="round" />
+        <circle cx={PX} cy={PY} r={26} fill={GOLD} stroke="#fff" strokeWidth={6} />
       </Svg>
+      <P n="ex135" w={380} x={lx} y={ly + HL - 105} z={10} shadow={0.3} />
+      {t > ng ? <PC n="xega" w={300} x={rx} y={ry + HL - 112 - 500 * (1 - drop)} z={10} shadow={0.3} op={clamp(drop * 3)} /> : null}
     </Shot>
   );
 };
@@ -320,18 +472,27 @@ const Feel: F = ({t}) => {
     </Shot>
   );
 };
-// 14: learner stall -- the bike lurches, jolts, dies; needle drops to 0
+// 14: learner stall in the alley -- the rider dumps the clutch, the bike lurches, he flies forward, it dies
 const Feel2: F = ({t}) => {
-  const a = CUT.feel2, go = w('feel2', 5) - 0.05, jolt = w('feel2', 9) - 0.05, off = w('feel2', 13) - 0.05;
-  const dx = t < go ? 0 : t < jolt ? 90 * io((t - go) / Math.max(0.2, jolt - go)) : 90 - 30 * Math.exp(-(t - jolt) * 6) * Math.cos((t - jolt) * 30);
-  const dim = clamp((t - off) / 0.35);
+  const a = CUT.feel2, go = w('feel2', 5) - 0.05, jolt = w('feel2', 9) - 0.05, off = w('feel2', 13) - 0.05, e = endOf('feel2');
+  const dx = t < go ? 0 : t < jolt ? 110 * io((t - go) / Math.max(0.2, jolt - go)) : 110 + 25 * Math.exp(-(t - jolt) * 6) * Math.sin((t - jolt) * 30);
+  const dim = clamp((t - off) / 0.35), W = 900, B = 1200, x = 430 + dx;
+  const h2 = (W * S.lai2[1]) / S.lai2[0];
   return (
-    <Shot t={t} id="feel2" look="dark" wipe="left" push={20} cx={shake(t, jolt, 22)}
-      titles={[[a + 0.04, 'MỚI TẬP, AI CŨNG TỪNG', 105, 'gold'], [jolt, 'KHỰNG!', 190, 'orange'], [off, 'TẮT MÁY', 170]]}>
-      <Glow x={540} y={880} r={560} col="rgba(255,170,80,0.32)" op={1 - 0.7 * dim} />
-      <Contact x={540 + dx} y={1120} w={760} />
-      <P n="ex135" w={900} x={490 + dx} y={860} rz={t > jolt ? -2.5 * Math.exp(-(t - jolt) * 5) * Math.sin((t - jolt) * 25) : 0} shadow={0.6} filter={`brightness(${1 - 0.45 * dim})`} />
-      {t > jolt ? <Tacho t={t} x={830} y={1210} w={360} z={60} rpm={t < off ? 2.2 + 0.3 * Math.sin(t * 40) : 2.2 * (1 - out((t - off) / 0.5))} /> : null}
+    <Shot t={t} id="feel2" look="dark" wipe="left" push={20} cx={shake(t, jolt, 24)}
+      titles={[[a + 0.04, 'MỚI TẬP, AI CŨNG TỪNG', 105, 'gold'], [jolt, 'KHỰNG!', 190, 'orange'], [off, 'TẮT MÁY', 170]]}
+      photo={<Photo t={t} a={a} b={e} dim={0.4 + 0.3 * dim} x0={-160} x1={-60} />}>
+      <Contact x={x} y={B - 10} w={W * 0.85} />
+      <Rider pose={t < jolt ? 1 : 2} x={x} B={B} w={W} rz={t > jolt ? -3 * Math.exp(-(t - jolt) * 5) * Math.sin((t - jolt) * 25) : 0} shadow={0.6} filter={`brightness(${1 - 0.4 * dim})`} />
+      <Svg z={60}>
+        <Puff t={t} t0={jolt} x={x - W / 2 + 0.1 * W} y={B - 0.18 * h2} s={1.2} />
+        <Puff t={t} t0={off} x={x - W / 2 + 0.1 * W} y={B - 0.18 * h2} s={0.8} />
+        {[0, 1, 2].map((i) => {
+          const k = clamp((t - jolt - 0.1 - i * 0.08) / 0.6);
+          return t < jolt + 0.1 ? null : <Drop key={i} x={x - W / 2 + (0.72 + 0.06 * i) * W + 30 * k} y={B - h2 + 0.08 * h2 - 40 * k + i * 30} s={0.8} op={1 - k * 0.6} />;
+        })}
+      </Svg>
+      {t > jolt ? <Tacho t={t} x={210} y={640} w={300} z={80} rpm={t < off ? 2.2 + 0.4 * Math.sin(t * 40) : 2.2 * (1 - out((t - off) / 0.5))} /> : null}
     </Shot>
   );
 };
@@ -351,33 +512,53 @@ const End: F = ({t}) => {
     </Shot>
   );
 };
-// 16: the payoff -- the first manual bike of so many riders: the 135
+// 16: the payoff -- memories pile up (polaroids of so many first bikes), then the hero 135
+const SNAP: {x: number; y: number; r: number; n: string; nw: number; photo?: string; px?: number; date: string; bg?: string}[] = [
+  {x: 330, y: 760, r: -8, n: 'lai1', nw: 300, photo: 'ex135/hem.jpg', px: 0.3, date: "'11 06 02"},
+  {x: 760, y: 700, r: 7, n: 'ex135', nw: 330, date: "'12 01 23"},
+  {x: 520, y: 1000, r: -3, n: 'lai1', nw: 340, photo: 'ex135/hem.jpg', px: 0.8, date: "'11 09 15"},
+  {x: 250, y: 1080, r: 9, n: 'ex135', nw: 320, bg: 'linear-gradient(180deg,#9cc4e8,#d9c79a)', date: "'13 04 30"},
+  {x: 820, y: 1060, r: -10, n: 'ex135', nw: 320, photo: 'ex135/hem.jpg', px: 0.5, date: "'12 08 08"},
+];
 const End2: F = ({t}) => {
-  const a = CUT.end2, c = w('end2', 2) - 0.05, la = w('end2', 11) - 0.05, k = out((t - a) / 0.5), r = back((t - la) / 0.4);
+  const a = CUT.end2, c = w('end2', 1) - 0.05, la = w('end2', 11) - 0.05, k = out((t - a) / 0.5), r = back((t - la) / 0.4);
+  const away = out((t - la) / 0.35), hero = clamp((t - la) / 0.2);
   return (
-    <Shot t={t} id="end2" look="dark" wipe="circle" push={60} drift={30} titles={[[a + 0.04, 'NHƯNG', 170], [c, 'CHIẾC CÔN TAY ĐẦU ĐỜI', 100, 'gold'], [la, 'LÀ CON 135', 170, 'gold']]}>
-      <Glow x={540} y={880} r={600} col="rgba(240,200,110,0.45)" op={0.5 + 0.5 * clamp((t - la) / 0.4)} />
-      <P n="ex150" w={700} x={260 - 300 * k} y={760} z={-300} op={0.6 * (1 - k)} filter="brightness(0.5)" />
-      <Contact x={540} y={1160} w={820} />
-      <P n="ex135" w={980 * (t > la ? 1 + 0.06 * clamp(r, 0, 1.2) : 1)} x={540} y={900} shadow={0.7} rim={0.9} sweep={sw(t, la, 0.7)} />
+    <Shot t={t} id="end2" look="dark" wipe="circle" push={50} titles={[[a + 0.04, 'NHƯNG', 170], [c, 'CHIẾC CÔN TAY ĐẦU ĐỜI', 100, 'gold'], [la, 'LÀ CON 135', 170, 'gold']]}>
+      <Glow x={540} y={880} r={620} col="rgba(240,200,110,0.45)" op={0.5 + 0.5 * hero} />
+      <P n="ex150" w={760} x={540 - 900 * k} y={880} z={-200} op={(1 - k) * 0.9} filter="brightness(0.6)" />
+      {SNAP.map((sn, i) => {
+        const t0 = c + 0.1 + i * 0.3, d = out((t - t0) / 0.3);
+        if (t < t0) return null;
+        return <Polaroid key={i} x={sn.x + (sn.x - 540) * 1.6 * away} y={sn.y - 300 * (1 - d) + (sn.y - 880) * 1.6 * away} w={380} rot={sn.r + 12 * (1 - d)} z={i * 4} s={1.25 - 0.25 * d} op={clamp(d * 3) * (1 - away)} n={sn.n} nw={sn.nw} photo={sn.photo} px={sn.px} bg={sn.bg} date={sn.date} />;
+      })}
+      {t > la ? <Contact x={540} y={1160} w={820} op={hero} /> : null}
+      {t > la ? <P n="ex135" w={980 * (0.8 + 0.2 * clamp(r, 0, 1.15))} x={540} y={900} z={40} op={hero} shadow={0.7} rim={0.9} sweep={sw(t, la + 0.1, 0.7)} /> : null}
     </Shot>
   );
 };
-// 17: comment prompt
+// 17: comment prompt -- comments fly up
+const CMTS = ['Ex 135 đời 2011 đây!', 'Côn tay đầu đời: Ex 135', 'Từ Wave lên thẳng 135', 'Giờ vẫn giữ con 135 zin', 'Tập côn tắt máy giữa ngã tư', 'Ex 135 GP xanh, nhớ ghê'];
 const Vote: F = ({t}) => {
-  const a = CUT.vote, v2 = at('vote2') - 0.05, kb = back((t - v2) / 0.45);
+  const a = CUT.vote, v2 = at('vote2') - 0.05, e = endOf('vote');
   return (
     <Shot t={t} id="vote" look="navy" wipe="up" push={15} titles={[[a + 0.04, 'CHIẾC CÔN TAY ĐẦU TIÊN?', 100, 'gold'], [v2, 'BÌNH LUẬN ĐI', 160, 'gold']]}>
       <Glow x={540} y={880} r={560} col="rgba(120,170,255,0.35)" />
       <Contact x={540} y={1110} w={760} />
-      <P n="ex135" w={900} x={540} y={860} shadow={0.6} rim={0.6} />
-      <Svg z={90}>
-        {t > v2 ? (
-          <g transform={`translate(840 1210) scale(${clamp(kb, 0, 1.2)})`}>
-            <path d="M-90 -60 H90 A30 30 0 0 1 120 -30 V40 A30 30 0 0 1 90 70 H-10 L-60 115 L-50 70 H-90 A30 30 0 0 1 -120 40 V-30 A30 30 0 0 1 -90 -60 Z" fill="#fff" />
-            {[-50, 0, 50].map((x) => <circle key={x} cx={x} cy={5} r={14} fill={GREY} />)}
-          </g>
-        ) : null}
+      <P n="ex135" w={900} x={540} y={860} shadow={0.6} rim={0.6} filter={`brightness(${1 - 0.35 * clamp((t - v2) / 0.4)})`} />
+      <Svg z={120}>
+        {CMTS.map((m, i) => {
+          const t0 = a + 0.4 + i * 0.5, d = t - t0;
+          if (d < 0 || t > e + 0.4) return null;
+          const y = 1250 - 260 * d, op = clamp(d / 0.2) * (1 - clamp((d - 2.2) / 0.5)), wd = m.length * 19 + 130, x = i % 2 ? 900 - wd : 60;
+          return (
+            <g key={i} transform={`translate(${x} ${y}) scale(${clamp(back(d / 0.3), 0, 1.1)})`} opacity={op} fontFamily={fontFamily}>
+              <rect x={0} y={-48} width={wd} height={96} rx={48} fill="#fff" style={{filter: 'drop-shadow(0 12px 18px rgba(0,0,0,0.35))'}} />
+              <circle cx={48} cy={0} r={30} fill={[BLUE, RED, GOLD, GREEN, GREY, BLUE][i]} />
+              <text x={92} y={12} fontWeight={700} fontSize={34} fill="#14181f">{m}</text>
+            </g>
+          );
+        })}
       </Svg>
     </Shot>
   );
