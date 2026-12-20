@@ -373,6 +373,8 @@ const End: F = ({t}) => {
         <Pill t={t} t0={past} t1={e} x={290} y={1130} text="VUA QUÁ KHỨ" bg="#14181f" size={44} />
         <Pill t={t} t0={b + 0.15} t1={e} x={760} y={1130} text="VUA HIỆN TẠI" bg="#14181f" size={44} />
       </>}>
+      {t < ex + 0.3 ? <P n="crown" w={340 * back(clamp((t - CUT.end) / 0.4, 0, 1))} x={540} y={840} z={60} ry={25 * Math.sin((t - CUT.end) * 3)} op={1 - clamp((t - ex) / 0.25)} shadow={0.5} /> : null}
+      {t < ex + 0.3 ? <Glow x={540} y={840} r={420} col="rgba(255,210,90,0.5)" op={1 - clamp((t - ex) / 0.25)} /> : null}
       {t > ex ? <P n="ex150" w={480} x={290 - 500 * (1 - kl)} y={860} shadow={0.6} filter="sepia(0.45)" /> : null}
       {t > past ? <P n="crown" w={150} x={300} y={650 - 220 * (1 - out((t - past) / 0.3))} z={60} filter="sepia(0.6) brightness(0.85)" shadow={0.4} /> : null}
       {t > b ? <P n="winnerx" w={480} x={800 + 500 * (1 - kr)} y={858} shadow={0.6} rim={0.6} /> : null}
