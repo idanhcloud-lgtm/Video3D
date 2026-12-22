@@ -7,6 +7,7 @@ import {CUROA25_DURATION, Curoa25} from './scenes/Curoa25';
 import {VARIO25_DURATION, Vario25} from './scenes/Vario25';
 import {EX135_DURATION, Ex135} from './scenes/Ex135';
 import {CONTAY_DURATION, Contay} from './scenes/Contay';
+import {HONDABEN_DURATION, HondaBen} from './scenes/HondaBen';
 import {TT} from './common/Captions';
 import {DEPTH_TEST_DURATION, DepthTest} from './scenes/DepthTest';
 import {VIDEO} from './theme';
@@ -73,6 +74,15 @@ export const RemotionRoot: React.FC = () => {
         component={Contay}
         defaultProps={{guides: false}}
         durationInFrames={CONTAY_DURATION}
+        fps={TT.fps}
+        width={TT.width}
+        height={TT.height}
+      />
+      <Composition
+        id="HondaBen"
+        component={HondaBen}
+        defaultProps={{guides: false}}
+        durationInFrames={HONDABEN_DURATION}
         fps={TT.fps}
         width={TT.width}
         height={TT.height}
